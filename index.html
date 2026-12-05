@@ -1,0 +1,856 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lab Inventory</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"></script>
+<script src="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"></script>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nunito:wght@400;600;700;800&display=swap">
+<style>
+:root{box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px);
+--bg1:#f5f4ff;--bg2:#eaf0ff;--card:#ffffffe6;--solid:#fff;--tx:#2b2d4a;--mu:#7f84a6;--bd:#e3e6f8;--ac:#6f7cf0;--acx:#fff;--ac2:#e9ebff;--ac3:#f3e8ff;--c1:#4650c4;--c2:#8044c0;--wa:#a8661a;--wab:#fff1dc;--er:#c0405f;--erb:#ffe6ee;--ok:#0e6f94;--okb:#dff3fb;--in:#f4f5ff;--sh:0 6px 20px #6f7cf01f}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){color-scheme:dark;--bg1:#1b1c33;--bg2:#16213a;--card:#262846d9;--solid:#262846;--tx:#ecedff;--mu:#9a9fc4;--bd:#383b63;--ac:#8f9bff;--acx:#14163a;--ac2:#30346b;--ac3:#43306b;--c1:#c3c9ff;--c2:#dcc3ff;--wa:#f3c27d;--wab:#44351f;--er:#ff9db8;--erb:#4a2a3a;--ok:#7fd0f0;--okb:#1d3a4a;--in:#20223f;--sh:none}}
+:root[data-theme="dark"]{color-scheme:dark;--bg1:#1b1c33;--bg2:#16213a;--card:#262846d9;--solid:#262846;--tx:#ecedff;--mu:#9a9fc4;--bd:#383b63;--ac:#8f9bff;--acx:#14163a;--ac2:#30346b;--ac3:#43306b;--c1:#c3c9ff;--c2:#dcc3ff;--wa:#f3c27d;--wab:#44351f;--er:#ff9db8;--erb:#4a2a3a;--ok:#7fd0f0;--okb:#1d3a4a;--in:#20223f;--sh:none}
+*{box-sizing:border-box}html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;background:linear-gradient(160deg,var(--bg1),var(--bg2)) fixed;color:var(--tx);font:15px/1.45 Nunito,system-ui,-apple-system,"Segoe UI",sans-serif}
+#bar{position:sticky;top:env(safe-area-inset-top,0px);z-index:10;background:var(--card);backdrop-filter:blur(12px);border-bottom:1px solid var(--bd)}
+header{padding:10px 16px;display:flex;justify-content:space-between;align-items:center;z-index:5}
+.brand{display:flex;gap:10px;align-items:center}h1{font-size:18px;margin:0;font-weight:800;letter-spacing:.2px}.sub{font-size:11px;color:var(--mu);margin-top:-2px}
+.me{font-size:12px;color:var(--mu);background:var(--in);padding:4px 10px;border-radius:99px;border:1px solid var(--bd);cursor:pointer;display:inline-flex;align-items:center}
+nav{display:flex;overflow-x:auto;gap:5px;padding:2px 16px 10px;max-width:720px;margin:auto}
+nav button{flex:1 0 auto;white-space:nowrap;padding:9px 10px;border:1px solid var(--bd);background:var(--card);color:var(--mu);border-radius:14px;font:inherit;font-weight:700;font-size:12.5px;cursor:pointer}
+nav button.on{background:var(--ac);color:var(--acx);border-color:var(--ac);box-shadow:var(--sh)}
+main{padding:12px 16px 50px;max-width:720px;margin:auto}
+.card{background:var(--card);border:1px solid var(--bd);border-radius:18px;padding:14px;margin-bottom:10px;box-shadow:var(--sh)}
+.item{display:flex;gap:12px;align-items:center;cursor:pointer}
+.th{color:var(--c1);width:62px;height:62px;border-radius:14px;flex:none;background:var(--ac2);display:flex;align-items:center;justify-content:center;overflow:hidden;font-size:24px}
+.th img{width:100%;height:100%;object-fit:cover}
+.grow{flex:1;min-width:0}.nm{font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.mu{color:var(--mu);font-size:12px}
+.tag{display:inline-block;font-size:11px;font-weight:600;padding:2px 9px;border-radius:99px;background:var(--in);color:var(--mu);margin:3px 4px 0 0}
+.tag.c{background:var(--ac2);color:var(--c1)}.tag.l{background:var(--ac3);color:var(--c2)}.tag.ok{background:var(--okb);color:var(--ok)}.tag.wa{background:var(--wab);color:var(--wa)}.tag.er{background:var(--erb);color:var(--er)}
+.qty{font-size:22px;font-weight:800;text-align:right;line-height:1}.qty small{display:block;font-size:10px;font-weight:600;color:var(--mu);margin-top:3px}
+label{display:block;font-size:12px;font-weight:700;color:var(--mu);margin:10px 0 4px}
+input,textarea{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--in);color:var(--tx);font:inherit}
+input:focus,textarea:focus{outline:2px solid var(--ac);border-color:transparent}
+.btn{padding:11px 16px;border:0;border-radius:14px;background:var(--ac);color:var(--acx);font:inherit;font-weight:800;width:100%;box-shadow:var(--sh);cursor:pointer}
+.btn.sec{background:var(--solid);color:var(--tx);border:1px solid var(--bd);box-shadow:none}.btn.dg{background:var(--erb);color:var(--er);box-shadow:none}.btn.mi{background:var(--ac2);color:var(--c1);box-shadow:none}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.row{display:flex;gap:8px}.row>*{flex:1;min-width:0}
+.hide{display:none!important}.msg{font-size:13px;margin:8px 0;color:var(--mu)}
+.pv{width:100%;max-height:220px;object-fit:contain;border-radius:14px;background:var(--in);margin-top:10px}
+.modal{position:fixed;inset:0;background:#2f2a4577;z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:var(--solid);width:100%;max-width:720px;max-height:92%;overflow:auto;border-radius:24px 24px 0 0;padding:16px 16px calc(24px + env(safe-area-inset-bottom,0px))}
+.sh{display:flex;justify-content:space-between;align-items:center;margin-bottom:6px}.sh h2{margin:0;font-size:17px}
+.x{border:0;background:var(--in);color:var(--tx);width:34px;height:34px;border-radius:50%;font-size:16px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center}
+.sep{border-top:1px dashed var(--bd);margin:14px 0}
+.btn.sm{width:auto;padding:6px 12px;font-size:13px}.btn.sm.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}select{padding:4px 8px;border-radius:10px;border:1px solid var(--bd);background:var(--in);color:var(--tx);font:inherit}
+:root{--bi:#5fb4e6;--bo:#f08bb4}@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bi:#7fd0f0;--bo:#ff9db8}}:root[data-theme="dark"]{--bi:#7fd0f0;--bo:#ff9db8}
+.lg{display:flex;justify-content:center;gap:18px;margin-top:6px;font-size:13px;font-weight:700;color:var(--mu)}.lg i{display:inline-block;width:14px;height:14px;border-radius:5px;vertical-align:-2px;margin-right:6px}
+@media (min-width:900px){html{zoom:1.3}nav,main{max-width:880px}.modal{align-items:center}.sheet{border-radius:24px;max-width:680px;max-height:88%}}
+@media (min-width:1500px){html{zoom:1.5}}
+.lot{align-items:center}.lot .th{width:44px;height:44px;border-radius:10px;font-size:18px}
+.kvs{display:flex;flex-wrap:wrap;gap:3px 16px;font-size:13.5px;margin:4px 0}.kvs b{color:var(--mu);font-weight:700;font-size:12px;margin-right:5px}
+#cam{z-index:30;align-items:center;padding:16px}#cam .sheet{border-radius:24px;max-width:640px;padding-bottom:16px}
+.chips{display:flex;gap:6px;overflow-x:auto;padding:2px 0 8px;scrollbar-width:thin}.chip{flex:none;padding:6px 13px;border-radius:99px;border:1px solid var(--bd);background:var(--card);color:var(--mu);font:inherit;font-size:13px;font-weight:700;white-space:nowrap;cursor:pointer}.chip.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+.fb{margin-top:10px}.fb select{width:100%;padding:9px 10px;font-size:14px}
+.letter{font-weight:800;color:var(--c1);font-size:13px;margin:14px 4px 6px;letter-spacing:.6px}
+.no{width:24px;flex:none;text-align:center;font-weight:800;font-size:13px;color:var(--mu)}
+select.sl{width:100%;padding:10px 12px;border:1px solid var(--bd);border-radius:12px;background:var(--in);color:var(--tx);font:inherit}
+#mng,#cart{z-index:30}#cart .sheet{max-width:520px;border-radius:24px}.mlink{border:0;background:none;color:var(--c1);font:inherit;font-size:13px;font-weight:700;padding:8px 2px 0;cursor:pointer}
+.stp .btn.sm{width:auto;height:auto;padding:7px 12px;background:var(--ac);color:var(--acx);border:0;font-size:13px}.stp .btn.sec.sm{background:var(--solid);color:var(--tx);border:1px solid var(--bd)}
+.seg{padding:5px 12px;border-radius:99px;border:1px solid var(--bd);background:var(--solid);color:var(--mu);font:inherit;font-size:12.5px;font-weight:700;cursor:pointer}.seg.on{background:var(--ac);color:var(--acx);border-color:var(--ac)}
+select.usel{width:auto;padding:6px 8px;font-size:13px}
+.lt{width:100%;border-collapse:collapse;font-size:13.5px;min-width:1000px}.lt .lf th{padding:6px 8px;background:var(--card)}.lt .lf select,.lt .lf input{width:100%;min-width:96px;padding:6px 8px;font-size:12.5px;border-radius:9px}.lt th{text-align:left;padding:10px 12px;font-size:12px;color:var(--mu);background:var(--in);white-space:nowrap}.lt td{padding:10px 12px;border-top:1px solid var(--bd);vertical-align:top}.lt .n{color:var(--mu);width:40px}.lt .a{font-weight:800;white-space:nowrap}
+.av{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;margin-right:6px;flex:none}
+.role{font-size:11px;font-weight:800;padding:1px 8px;border-radius:99px;margin-left:6px;background:var(--ac2);color:var(--c1)}
+#acct{z-index:35}
+.top{display:flex;justify-content:space-between;gap:8px}
+.stp{display:flex;align-items:center;gap:4px}.stp button{width:32px;height:32px;border-radius:10px;border:1px solid var(--bd);background:var(--in);color:var(--tx);font-size:16px;cursor:pointer}.stp input{width:46px;text-align:center;padding:6px 2px}
+#xbar{position:sticky;bottom:10px;box-shadow:0 8px 30px #6f7cf044;margin-top:12px}
+.kpi{display:grid;grid-template-columns:repeat(2,1fr);gap:8px;margin-bottom:10px}.kpi .card{margin:0;text-align:center}.kpi b{display:block;font-size:24px;font-weight:800;color:var(--c1)}
+details summary{list-style:none;cursor:pointer}details summary::-webkit-details-marker{display:none}
+.lot{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;margin-top:6px;background:var(--in);border-radius:12px;cursor:pointer}
+.bar{height:6px;border-radius:9px;background:var(--erb);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--ac)}
+#crop{z-index:30;align-items:center;padding:16px}#crop .sheet{border-radius:24px;max-width:420px;padding-bottom:16px}
+#c_cv{width:100%;aspect-ratio:1;border-radius:16px;background:var(--in);touch-action:none;display:block;cursor:grab}
+</style></head><body>
+<div id="bar"><header><div class="brand">
+<svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="13" cy="14" r="11" fill="#dfe3ff"/><circle cx="13" cy="14" r="4.5" fill="#6f7cf0"/><circle cx="24" cy="23" r="8" fill="#f1ddff"/><circle cx="24" cy="23" r="3" fill="#b273e0"/></svg>
+<div><h1>Lab Inventory</h1><div class="sub">Reagents &amp; consumables</div></div></div><div style="display:flex;gap:8px;align-items:center"><button class="x hide" id="hm" title="Manage categories and locations" aria-label="Manage categories and locations" style="font-size:17px">⚙</button><button class="x" id="hx" title="Download Excel" aria-label="Download Excel"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12"/><path d="m7 11 5 5 5-5"/><path d="M5 20h14"/></svg></button><span class="me" id="me">View only</span></div></header>
+<nav><button data-t="kho" class="on">Stock</button><button data-t="nhap" class="hide">Add</button><button data-t="xuat" class="hide">Take out</button><button data-t="stats">Stats</button><button data-t="ls">History</button><button data-t="imp" class="hide">Import</button></nav></div>
+<main>
+<section id="kho"><div id="alert"></div><input id="q" placeholder="🔍  Search name, brand, LOT, location…"><div id="fb_kho"></div><div id="list" style="margin-top:12px"></div></section>
+
+<section id="nhap" class="hide">
+ <div class="card">
+  <input type="file" id="file" accept="image/*" capture="environment" class="hide"><input type="file" id="file2" accept="image/*" class="hide"><input type="file" id="file3" accept="image/*" class="hide">
+  <b>1 · Label photo</b>
+  <div class="msg" id="st" style="margin:2px 0 10px">Take or pick a label photo to keep as reference, then fill in the fields below.</div>
+  <div class="row"><button class="btn" id="snap">📷 Take photo</button><button class="btn sec" id="up">🖼 From gallery</button></div>
+ </div>
+ <div class="card"><b>2 · Product photo</b>
+  <div class="msg" style="margin:2px 0 10px">Shown in the stock list. Defaults to your label photo; you can replace or crop it.</div>
+  <div class="row" style="align-items:center"><div class="th" id="pth" style="width:96px;height:96px;flex:none;font-size:34px"><svg viewBox="0 0 24 24" width="52%" height="52%" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg></div><div style="display:grid;gap:8px"><button class="btn sec" id="pup">🖼 Add product photo</button><button class="btn sec hide" id="adj">✂ Adjust</button></div></div>
+ </div>
+ <div class="card"><div id="addf"></div>
+  <div class="row"><div><label>Quantity (units)</label><input id="f_qty" type="number" min="1" value="1" inputmode="numeric"></div><div><label>Price (optional)</label><input id="f_price" type="number" min="0" inputmode="decimal"></div></div>
+  <p class="mu">Saved automatically: date added, added by (your assigned lab name).</p>
+  <button class="btn" id="save">Save to stock</button><div class="msg" id="sv"></div></div>
+</section>
+<section id="xuat" class="hide"><input id="xq" placeholder="🔍  Search item to take out…"><div id="fb_xuat"></div><div id="xlist" style="margin-top:12px"></div>
+ <div class="card" id="xbar" style="display:flex;align-items:center;gap:10px;padding:10px 14px"><div class="grow"><b id="xsum">🛒 Cart is empty</b><div class="mu" id="xsub">Tap ＋ Add on an item to put it in the cart</div></div><button class="btn" id="xcart" style="width:auto;flex:none" disabled>View cart</button></div></section>
+<section id="stats" class="hide"><button class="btn" id="xl" style="margin-bottom:10px">📊 Download Excel…</button><div class="kpi" id="kpi"></div><div class="card"><div class="top" style="align-items:center"><b>Stock movement by month</b><span><button class="btn sec sm" data-sp="6">6M</button> <button class="btn sec sm" data-sp="12">12M</button></span></div><div id="chart"></div></div><input id="sq" placeholder="🔍  Search product…"><div id="fb_stats"></div><div id="slist" style="margin-top:12px"></div></section>
+<section id="imp" class="hide">
+ <div class="card"><b>📦 Existing stock (admin only)</b><div class="msg" style="margin:4px 0 0">For chemicals and supplies you already had before using this app. Added as <b>Existing stock</b>, not a new delivery.</div></div>
+ <div class="card"><b>A · Import many from Excel / CSV</b>
+  <div class="row" style="margin-top:10px"><button class="btn sec" id="im_tpl">⬇ Download template</button><button class="btn" id="im_pick">📂 Choose file</button></div>
+  <input type="file" id="im_file" accept=".xlsx,.xls,.csv" class="hide"><div id="im_prev"></div></div>
+ <div class="card"><b>B · Add one item</b><div id="im_form"></div>
+  <div class="row"><div><label>Quantity (units)</label><input id="g_qty" type="number" min="1" value="1" inputmode="numeric"></div><div><label>Opened vial: amount left (optional)</label><input id="g_open" type="number" step="any" min="0" placeholder="e.g. 6"></div></div>
+  <label>Price (optional)</label><input id="g_price" type="number" min="0" inputmode="decimal">
+  <button class="btn" id="im_save" style="margin-top:14px">Add to stock as existing</button><div class="msg" id="im_msg"></div></div>
+</section>
+<section id="ls" class="hide">
+ <input id="lq" placeholder="🔍  Search product, person, LOT, note…">
+ <div style="display:flex;gap:8px;align-items:center;margin:10px 0"><button class="seg" id="lclear">✕ Clear filters</button><span class="mu" id="lcount" style="margin-left:auto"></span></div>
+ <div class="card" style="padding:0;overflow:hidden"><div style="overflow-x:auto"><table class="lt"><thead>
+  <tr><th>No.</th><th id="lth_date" style="cursor:pointer" title="Click to reverse the order">Date &amp; time <span id="lsortic">▼</span></th><th>Action</th><th>Person</th><th>Product</th><th>Brand</th><th>LOT</th><th>Amount</th><th>Note</th></tr>
+  <tr class="lf"><th></th><th><input type="date" id="lf_from" title="From"><input type="date" id="lf_to" title="To" style="margin-top:4px"></th>
+   <th><select id="lf_type"><option value="">All</option><option value="in">In</option><option value="out">Out</option><option value="init">Existing stock</option></select></th>
+   <th><select id="lf_who"></select></th><th><select id="lf_prod"></select></th><th><select id="lf_brand"></select></th><th><select id="lf_lot"></select></th><th></th>
+   <th><input id="lf_note" placeholder="Filter note…"></th></tr></thead><tbody id="lbody"></tbody></table></div></div>
+ <button class="btn sec hide" id="lmore" style="margin-top:10px">Show more</button>
+</section>
+</main>
+<datalist id="dl_name"></datalist><datalist id="dl_brand"></datalist><datalist id="dl_cat"></datalist><datalist id="dl_loc"></datalist>
+<div class="modal hide" id="acct"></div>
+<div class="modal hide" id="cart"></div>
+<div class="modal hide" id="mng"></div>
+<div class="modal hide" id="exp"></div>
+<div class="modal hide" id="cam"></div>
+<div class="modal hide" id="crop"></div>
+<div class="modal hide" id="modal"><div class="sheet" id="sheet"></div></div>
+<script>
+const firebaseConfig = {
+  apiKey: "AIzaSyAxuGbq5QUD3fXLVTTMdNoDW5Dd7iMbrUk",
+  authDomain: "labcell-usth-chemicals.firebaseapp.com",
+  projectId: "labcell-usth-chemicals",
+  storageBucket: "labcell-usth-chemicals.firebasestorage.app",
+  messagingSenderId: "1008754397039",
+  appId: "1:1008754397039:web:f75a6748e817858c2de29a",
+  measurementId: "G-3KRMFDLRMF"
+};
+
+const ADMIN_EMAILS = ["mariamaichi11212000@gmail.com"];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+let app=null,auth=null,db=null,user=null,uid="",userEmail="";
+let names={},allowedMembers=[],items=[],logs=[],newImg="",curId=null,editImg=null,lastFile=null,imgAuto=false;
+const PH=`<svg viewBox="0 0 24 24" width="52%" height="52%" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m7.5 4.27 9 5.15"/><path d="M21 8a2 2 0 0 0-1-1.73l-7-4a2 2 0 0 0-2 0l-7 4A2 2 0 0 0 3 8v8a2 2 0 0 0 1 1.73l7 4a2 2 0 0 0 2 0l7-4A2 2 0 0 0 21 16Z"/><path d="m3.3 7 8.7 5 8.7-5"/><path d="M12 22V12"/></svg>`;
+const F=["name","brand","mass","conc","lot","ref","exp","sto","note","cat","loc","recvDate","recvBy"];
+let myName="",myColor="#6f7cf0",isAdmin=false,canWrite=false;
+
+const iso=t=>{const d=t?new Date(t):new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")};
+const resetRecv=()=>{if($("f_recvDate"))$("f_recvDate").value=iso();if($("f_recvBy"))$("f_recvBy").value=myName};
+const fieldsHTML=p=>`<label>Product name</label><input id="${p}name" list="dl_name">
+<div class="row"><div><label>Brand</label><input id="${p}brand" list="dl_brand"></div><div><label>Amount / size</label><input id="${p}mass" placeholder="e.g. 10 mg"></div></div>
+<div class="row"><div><label>Concentration / purity</label><input id="${p}conc"></div><div><label>LOT</label><input id="${p}lot"></div></div>
+<div class="row"><div><label>Expiry (YYYY-MM-DD)</label><input id="${p}exp" placeholder="YYYY-MM-DD" inputmode="numeric" maxlength="10" autocomplete="off"></div><div><label>Storage condition</label><input id="${p}sto" placeholder="2-8°C"></div></div>
+<div class="row"><div><label>REF / Catalog no.</label><input id="${p}ref"></div><div><label>Date received</label><input id="${p}recvDate" type="date"></div></div>
+<label>Received by</label><input id="${p}recvBy" placeholder="Name of the person who received it">
+<label>Notes (source, other info)</label><textarea id="${p}note" rows="2"></textarea>
+<div class="row"><div><label>Category</label><select id="${p}cat" class="sl"></select></div><div><label>Location</label><select id="${p}loc" class="sl"></select></div></div>`;
+$("addf").innerHTML=fieldsHTML("f_");
+
+document.querySelectorAll("nav button").forEach(b=>b.onclick=()=>{
+  document.querySelectorAll("nav button").forEach(x=>x.classList.toggle("on",x===b));
+  ["kho","nhap","xuat","stats","ls","imp"].forEach(t=>$(t).classList.toggle("hide",t!==b.dataset.t));
+});
+
+function colorFromStr(s){
+  let h=0;for(let i=0;i<s.length;i++)h=(h*31+s.charCodeAt(i))%360;
+  return `hsl(${h} 65% 48%)`;
+}
+
+function rebuildNamesMap(){
+  names={};
+  for(const m of allowedMembers){
+    const dn=(m.displayName||"").trim();
+    if(!dn)continue;
+    if(m.email)names[m.email.trim().toLowerCase()]=dn;
+    if(m.uid)names[m.uid]=dn;
+  }
+  for(const em of ADMIN_EMAILS){
+    const k=em.trim().toLowerCase();
+    if(!names[k])names[k]="Admin";
+  }
+}
+
+function computeRole(){
+  rebuildNamesMap();
+  const em=(userEmail||"").trim().toLowerCase();
+  if(!user||!em){isAdmin=false;canWrite=false;return;}
+  isAdmin=ADMIN_EMAILS.map(x=>x.toLowerCase()).includes(em);
+  const found=allowedMembers.find(m=>(m.email||"").trim().toLowerCase()===em);
+  canWrite=isAdmin||!!found;
+  if(found&&found.displayName&&found.displayName.trim()){
+    myName=found.displayName.trim();
+  }else if(isAdmin&&(!myName||myName.includes("@"))){
+    myName="Admin";
+  }
+  if(uid)names[uid]=myName;
+  if(em)names[em]=myName;
+}
+
+function roleName(){
+  if(!user)return "View only";
+  if(isAdmin)return "Admin";
+  if(canWrite)return "Member";
+  return "View only";
+}
+
+function applyRole(){
+  computeRole();
+  const q=x=>document.querySelector(x);
+  q('nav [data-t="imp"]').classList.toggle("hide",!isAdmin);
+  for(const t of ["nhap","xuat"])q(`nav [data-t="${t}"]`).classList.toggle("hide",!canWrite);
+  const activeTab=document.querySelector("nav button.on");
+  if(activeTab&&activeTab.classList.contains("hide"))q('nav [data-t="kho"]').click();
+  $("hm").classList.toggle("hide",!isAdmin);
+  if(!user){
+    $("me").innerHTML=`<span class="av" style="background:#7f84a6">V</span>View only<span class="role">Sign in</span>`;
+  }else{
+    $("me").innerHTML=`<span class="av" style="background:${esc(myColor)}">${esc((myName||"?").trim().charAt(0).toUpperCase())}</span>${esc(myName||"Member")}<span class="role">${esc(roleName())}</span>`;
+  }
+  resetRecv();fillSelects();renderBars();renderList();renderX();renderLogs();renderStats();
+}
+
+function init(){
+  app=firebase.initializeApp(firebaseConfig);
+  auth=firebase.auth();
+  db=firebase.firestore();
+
+  const to=setTimeout(()=>{$("list").innerHTML='<div class="card mu">Loading is slow, check your connection or Firestore rules.</div>'},10000);
+
+  db.collection("items").onSnapshot(s=>{
+    clearTimeout(to);
+    items=s.docs.map(d=>({id:d.id,...d.data()}));
+    renderBars();fillSelects();renderMng();renderList();sugg();renderX();renderCart();renderStats();renderAlert();
+  },err=>{$("list").textContent="Failed to load items: "+(err.message||err.code)});
+
+  db.doc("meta/lists").onSnapshot(sn=>{
+    const d=sn.exists?sn.data():null;
+    lists={cats:(d&&d.cats)||[],locs:(d&&d.locs)||[]};
+    fillSelects();renderMng();renderBars();
+  },()=>{});
+
+  db.doc("meta/access").onSnapshot(sn=>{
+    const d=sn.exists?sn.data():null;
+    allowedMembers=(d&&Array.isArray(d.members))?d.members:[];
+    applyRole();
+  },()=>{applyRole()});
+
+  db.collection("logs").onSnapshot(s=>{
+    logs=s.docs.map(d=>({id:d.id,...d.data()})).sort((a,b)=>b.at-a.at);
+    renderLogs();renderStats();
+  },()=>{});
+
+  auth.onAuthStateChanged(async u=>{
+    user=u;
+    if(u){
+      uid=u.uid;
+      userEmail=u.email||"";
+      myName=(u.displayName||"").trim()||(isAdmin?"Admin":"Member");
+      myColor=colorFromStr(userEmail||uid);
+      try{await db.doc("users/"+uid).set({displayName:myName,updatedAt:Date.now()},{merge:true})}catch(e){}
+    }else{
+      uid="";userEmail="";myName="";myColor="#6f7cf0";
+    }
+    applyRole();
+  });
+}
+
+const nm=id=>{
+  if(!id)return "Someone";
+  const s=String(id).trim();
+  const k=s.toLowerCase();
+  if(names[k])return names[k];
+  if(names[s])return names[s];
+  const m=allowedMembers.find(x=>(x.email||"").trim().toLowerCase()===k||x.uid===s);
+  if(m&&m.displayName)return m.displayName.trim();
+  if(s.includes("@"))return s.split("@")[0];
+  return s;
+};
+const fmt=t=>new Date(t).toLocaleString("en-GB",{day:"2-digit",month:"short",year:"numeric",hour:"2-digit",minute:"2-digit"});
+function sugg(){for(const [k,id] of [["name","dl_name"],["brand","dl_brand"],["cat","dl_cat"],["loc","dl_loc"]]){const v=[...new Set(items.map(i=>i[k]).filter(Boolean))];$(id).innerHTML=v.map(x=>`<option value="${esc(x)}">`).join("");}}
+let WARN=90,span=6;try{WARN=+localStorage.getItem("warn")||90}catch(e){}
+function expDate(e){if(!e)return null;const m=/^(\d{4})-(\d{2})$/.exec(e),d=/^\d{4}$/.test(e)?new Date(+e,12,0):m?new Date(+m[1],+m[2],0):new Date(e);return isNaN(d)?null:d;}
+function expState(e){const d=expDate(e);if(!d)return"";const n=(d-Date.now())/864e5;return n<0?"er":n<WARN?"wa":"ok";}
+
+const dS=t=>new Date(t).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"});
+function groups(){
+  const key=s=>(s||"").trim().toLowerCase(),G={},by={};
+  for(const i of items){by[i.id]=i;const g=G[key(i.name)]=G[key(i.name)]||{name:i.name,brands:{},ids:new Set(),tot:0,inn:0,out:0,ini:0,img:""};
+    const b=g.brands[key(i.brand)||"—"]=g.brands[key(i.brand)||"—"]||{name:i.brand||"Unknown brand",lots:[],tot:0,inn:0,out:0,ini:0};
+    b.lots.push(i);b.tot+=+i.qty||0;g.tot+=+i.qty||0;g.ids.add(i.id);if(!g.img&&i.img)g.img=i.img;}
+  for(const l of logs){const it=by[l.item];if(!it)continue;const g=G[key(it.name)],b=g.brands[key(it.brand)||"—"],q=+l.qty||0;if(l.type==="in"){g.inn+=q;b.inn+=q}else if(l.type==="init"){g.ini+=q;b.ini+=q}else{g.out+=q;b.out+=q}}
+  return Object.values(G).sort((a,b)=>(a.name||"").localeCompare(b.name||""));
+}
+const filt=(g,q)=>!q||g.name.toLowerCase().includes(q)||Object.values(g.brands).some(b=>b.name.toLowerCase().includes(q)||b.lots.some(l=>[l.lot,l.ref,l.loc,l.cat,l.note,l.recvBy].join(" ").toLowerCase().includes(q)));
+function monthChart(ids,n){
+  const now=new Date(),ms=[];for(let k=n-1;k>=0;k--){const d=new Date(now.getFullYear(),now.getMonth()-k,1);ms.push({k:d.getFullYear()+"-"+d.getMonth(),m:d.toLocaleString("en-GB",{month:"short"}),i:0,o:0})}
+  const ix=Object.fromEntries(ms.map((x,j)=>[x.k,j]));
+  for(const l of logs){if(!ids.has(l.item))continue;const d=new Date(l.at),j=ix[d.getFullYear()+"-"+d.getMonth()];if(j==null)continue;if(l.type==="in")ms[j].i+=+l.qty||0;else if(l.type==="out")ms[j].o+=+l.qty||0}
+  const mx=Math.max(1,...ms.map(x=>Math.max(x.i,x.o))),W=320,sw=W/n,bw=Math.min(14,sw*.34),fs=n>6?8:10;let g="";
+  ms.forEach((x,j)=>{const cx=sw*j+sw/2;for(const [v,off,c] of [[x.i,-bw-1,"var(--bi)"],[x.o,1,"var(--bo)"]]){const h=v/mx*86;g+=`<rect x="${cx+off}" y="${108-h}" width="${bw}" height="${Math.max(h,v?2:0)}" rx="3" style="fill:${c}"/>`+(v?`<text x="${cx+off+bw/2}" y="${104-h}" text-anchor="middle" font-size="${fs}" style="fill:var(--mu)">${v}</text>`:"")}
+    g+=`<text x="${cx}" y="126" text-anchor="middle" font-size="${fs}" style="fill:var(--mu)">${x.m}</text>`});
+  return `<svg viewBox="0 0 ${W} 134" style="width:100%;margin-top:8px">${g}</svg><div class="lg"><span><i style="background:var(--bi)"></i>Received</span><span><i style="background:var(--bo)"></i>Taken out</span></div>`;
+}
+const rd=l=>{if(l.recvDate){const [y,mo,d]=l.recvDate.split("-");return new Date(+y,mo-1,+d).toLocaleDateString("en-GB",{day:"2-digit",month:"short",year:"numeric"})}return l.legacy?"Existing stock":l.at?dS(l.at):"—"};
+const lotRow=l=>`<div class="lot" data-id="${l.id}"><div class="th">${l.img?`<img src="${esc(l.img)}" alt="">`:PH}</div><div style="min-width:0;flex:1"><div class="nm" style="font-size:14px">LOT ${esc(l.lot||"—")}</div>
+<div class="kvs">${l.ref?`<span><b>REF</b>${esc(l.ref)}</span>`:""}${l.loc?`<span><b>Location</b>${esc(l.loc)}</span>`:""}<span><b>Received</b>${rd(l)}</span><span><b>By</b>${esc(l.recvBy||(l.legacy?"—":nm(l.byEmail||l.by)||"—"))}</span></div><span class="tag ${expState(l.exp)}" style="font-size:12px">Exp ${esc(l.exp||"?")}</span>${openTag(l)}</div><div class="qty" style="font-size:20px">${+l.qty||0}</div></div>`;
+function groupCard(g,st,n){
+  const bs=Object.values(g.brands).sort((a,b)=>a.name.localeCompare(b.name)),lots=bs.flatMap(b=>b.lots);
+  const live=lots.filter(l=>+l.qty>0&&expDate(l.exp)).sort((a,b)=>expDate(a.exp)-expDate(b.exp))[0],pct=(g.inn+g.ini)?Math.round(100*g.out/(g.inn+g.ini)):0;
+  return `<div class="card"><details><summary><div class="item" style="cursor:pointer"><div class="no">${n}</div><div class="th">${g.img?`<img src="${esc(g.img)}" alt="">`:PH}</div>
+  <div class="grow"><div class="nm" style="white-space:normal">${esc(g.name)}</div><div class="mu">${st?`${g.ini?`Existing ${g.ini} · `:""}Received ${g.inn} · Taken out ${g.out} · `:""}${bs.length} brand${bs.length>1?"s":""} · ${lots.length} lot${lots.length>1?"s":""}</div>
+  <div>${bs.slice(0,3).map(b=>`<span class="tag c">${esc(b.name)} · ${b.tot}</span>`).join("")}${bs.length>3?`<span class="tag">+${bs.length-3}</span>`:""}${live?`<span class="tag ${expState(live.exp)}">Earliest exp ${esc(live.exp)}</span>`:""}</div></div>
+  <div class="qty">${g.tot}<small>total</small></div></div>${st?`<div class="bar" title="Used ${pct}% of received"><i style="width:${pct}%"></i></div>`:""}</summary>
+  ${bs.map(b=>`<div style="margin-top:14px"><div class="top"><b>${esc(b.name)}</b><span class="mu">${st?`in ${b.inn} · out ${b.out} · `:""}<b style="color:var(--c1)">${b.tot} in stock</b></span></div>${b.lots.sort((a,c)=>(a.at||0)-(c.at||0)).map(lotRow).join("")}</div>`).join("")}
+  ${st?`<div style="margin-top:14px"><b>Monthly movement</b>${monthChart(g.ids,span)}</div>`:""}</details></div>`;
+}
+function renderList(){
+  const q=$("q").value.toLowerCase().trim(),arr=sortGroups(groups().filter(g=>filt(g,q)&&fOk(g)));
+  $("list").innerHTML=(arr.length?`<div class="mu" style="margin:0 4px 6px">${arr.length} product${arr.length>1?"s":""}</div>`:"")+numbered(arr,(g,n)=>groupCard(g,false,n))||'<div class="card mu">Nothing here yet.</div>';
+}
+function renderAlert(){
+  const bad=items.filter(i=>+i.qty>0&&["er","wa"].includes(expState(i.exp))).sort((a,b)=>expDate(a.exp)-expDate(b.exp)),ne=bad.filter(i=>expState(i.exp)==="er").length;
+  document.querySelector('nav [data-t="kho"]').textContent="Stock"+(bad.length?" ⚠"+bad.length:"");
+  const sel=`<select id="warn">${[30,60,90,180].map(v=>`<option value="${v}"${v===WARN?" selected":""}>${v} days</option>`).join("")}</select>`;
+  $("alert").innerHTML=bad.length?`<div class="card" style="background:var(--wab);border-color:var(--wa)"><details open><summary><b style="color:var(--wa)">⚠ ${bad.length} lot${bad.length>1?"s":""} need attention</b><div class="mu">${ne} expired · ${bad.length-ne} expiring within ${WARN} days</div></summary>
+  ${bad.map(i=>{const dl=Math.ceil((expDate(i.exp)-Date.now())/864e5);return `<div class="lot" data-id="${i.id}"><div class="th">${i.img?`<img src="${esc(i.img)}" alt="">`:PH}</div><div style="min-width:0;flex:1"><div class="nm" style="font-size:13px">${esc(i.name)}</div><div class="mu">${esc(i.brand)} · LOT ${esc(i.lot)} · ${+i.qty} left${i.loc?" · 📍 "+esc(i.loc):""}</div></div><span class="tag ${expState(i.exp)}" style="height:fit-content;white-space:nowrap">${dl<0?"Expired "+(-dl)+"d ago":dl+"d left"}</span></div>`}).join("")}</details><div class="mu" style="margin-top:8px">Warn when expiry is within ${sel}</div></div>`
+  :`<div class="mu" style="margin:0 2px 10px">✓ Nothing expiring within ${sel}</div>`;
+}
+$("alert").onclick=e=>{const c=e.target.closest(".lot");if(c)openItem(c.dataset.id)};
+$("alert").onchange=e=>{if(e.target.id!=="warn")return;WARN=+e.target.value;try{localStorage.setItem("warn",WARN)}catch(x){}renderAlert();renderList();renderX();renderStats()};
+$("q").oninput=renderList;
+$("list").onclick=e=>{const c=e.target.closest("[data-id]");if(c)openItem(c.dataset.id);};
+
+// ---- Detail (View-only if !canWrite) ----
+function openItem(id){
+  const it=items.find(i=>i.id===id);if(!it)return;curId=id;editImg=null;
+  const actor=it.byEmail||it.by||"";
+  if(!canWrite){
+    $("sheet").innerHTML=`<div class="sh"><h2>Item details (View only)</h2><button class="x" id="mx">✕</button></div>
+    ${it.img?`<img class="pv" src="${esc(it.img)}" alt="">`:""}
+    <div class="kvs" style="margin-top:10px">
+      <span><b>Name</b>${esc(it.name)}</span>
+      <span><b>Brand</b>${esc(it.brand||"—")}</span>
+      <span><b>Size</b>${esc(it.mass||"—")}</span>
+      <span><b>Conc.</b>${esc(it.conc||"—")}</span>
+      <span><b>LOT</b>${esc(it.lot||"—")}</span>
+      <span><b>REF</b>${esc(it.ref||"—")}</span>
+      <span><b>Expiry</b>${esc(it.exp||"—")}</span>
+      <span><b>Storage</b>${esc(it.sto||"—")}</span>
+      <span><b>Category</b>${esc(it.cat||"—")}</span>
+      <span><b>Location</b>${esc(it.loc||"—")}</span>
+      <span><b>In stock</b><b>${+it.qty||0}</b></span>
+    </div>
+    ${it.note?`<div class="mu" style="margin-top:6px">Note: ${esc(it.note)}</div>`:""}
+    <div class="sep"></div><b>History</b><div id="e_hist" style="margin-top:6px"></div>`;
+    $("modal").classList.remove("hide");histFill();return;
+  }
+  $("sheet").innerHTML=`<div class="sh"><h2>Item details</h2><button class="x" id="mx">✕</button></div>
+  <img id="e_prev" class="pv ${it.img?"":"hide"}" src="${esc(it.img||"")}" alt="">
+  <input type="file" id="e_file" accept="image/*" class="hide"><button class="btn sec" id="e_up" style="margin-top:8px">🖼 ${it.img?"Replace":"Upload"} photo</button>
+  ${fieldsHTML("e_")}
+  <div class="row"><div><label>Quantity in stock</label><input id="e_qty" type="number" min="0" value="${+it.qty||0}"></div><div><label>Price</label><input id="e_price" type="number" min="0" value="${esc(it.price||"")}"></div></div>
+  ${parseMass(it.mass)?`<label>Opened vial: amount left (${esc(parseMass(it.mass).u)}), 0 if none opened</label><input id="e_openRem" type="number" step="any" min="0" value="${+it.openRem||0}">`:""}
+  <p class="mu">Entered in system ${it.at?fmt(it.at):"—"} by <span>${esc(nm(actor))}</span></p>
+  <button class="btn" id="e_save">Save changes</button><div class="msg" id="e_msg"></div>
+  <div class="sep"></div><b>Take out of stock</b>
+  <div class="row" style="margin-top:6px"><input type="number" min="1" value="1" id="o_q" style="max-width:90px"><input id="o_n" placeholder="Purpose / note"><button class="btn mi" id="o_ok" style="max-width:90px">Take</button></div>
+  <div class="msg" id="o_msg"></div><div class="sep"></div><b>History</b><div id="e_hist" style="margin-top:6px"></div>
+  ${isAdmin?`<div class="sep"></div><button class="btn dg" id="e_del">Delete item</button>`:""}`;
+  fillSelects();F.forEach(k=>setF($("e_"+k),it[k]||""));if(!it.recvDate&&it.at&&!it.legacy)$("e_recvDate").value=iso(it.at);
+  $("modal").classList.remove("hide");histFill();
+}
+function histFill(){if(!curId||!$("e_hist"))return;const h=logs.filter(l=>l.item===curId);
+  $("e_hist").innerHTML=h.map(l=>`<div class="mu" style="margin:3px 0">${l.amt?"−"+l.amt+" "+esc(l.unit||""):(l.type==="out"?"−":"＋")+(+l.qty)} · ${fmt(l.at)} · ${esc(nm(l.byEmail||l.by))}${l.note?" · "+esc(l.note):""}</div>`).join("")||'<div class="mu">No movements yet.</div>';}
+function closeM(){$("modal").classList.add("hide");curId=null;}
+$("modal").onclick=async e=>{
+  const t=e.target;if(t===$("modal")||t.id==="mx")return closeM();
+  if(!canWrite)return;
+  const it=items.find(i=>i.id===curId);if(!it)return;
+  if(t.id==="e_up")return $("e_file").click();
+  if(t.id==="e_save"){const d={};F.forEach(k=>d[k]=$("e_"+k).value.trim());
+    if(!d.name){$("e_msg").textContent="Name is required.";return}
+    d.qty=Math.max(0,parseInt($("e_qty").value)||0);d.price=$("e_price").value;if(editImg!==null)d.img=editImg;if($("e_openRem"))d.openRem=Math.max(0,parseFloat($("e_openRem").value)||0);
+    t.disabled=true;try{const diff=d.qty-(+it.qty||0);await db.doc("items/"+curId).update(d);
+      if(diff)await db.collection("logs").add({type:diff>0?"in":"out",item:curId,name:d.name,lot:d.lot,qty:Math.abs(diff),note:"Manual adjustment",by:uid,byEmail:userEmail,at:Date.now()});
+      $("e_msg").textContent="✓ Saved";}catch(er){$("e_msg").textContent="Save failed: "+(er.message||er.code)}t.disabled=false;}
+  if(t.id==="o_ok"){const n=parseInt($("o_q").value);if(!n||n<1)return;
+    if(n>(+it.qty||0)){$("o_msg").textContent="Not enough in stock.";return}
+    t.disabled=true;try{await db.doc("items/"+curId).update({qty:(+it.qty||0)-n});
+      await db.collection("logs").add({type:"out",item:curId,name:it.name,lot:it.lot,qty:n,note:$("o_n").value,by:uid,byEmail:userEmail,at:Date.now()});
+      $("e_qty").value=(+it.qty||0)-n;$("o_msg").textContent="✓ Done";$("o_n").value="";}catch(er){$("o_msg").textContent="Failed"}t.disabled=false;}
+  if(t.id==="e_del"&&isAdmin){if(!t.dataset.s){t.dataset.s=1;t.textContent="Tap again to confirm delete";return}
+    await db.doc("items/"+curId).delete();closeM();}
+};
+$("modal").onchange=async e=>{if(!canWrite||e.target.id!=="e_file")return;const f=e.target.files[0];if(!f)return;
+  e.target.value="";const u=await cropImage(f);if(!u)return;
+  editImg=u;$("e_prev").src=u;$("e_prev").classList.remove("hide");$("e_msg").textContent="Photo selected, press Save changes.";};
+
+// ---- Logs ----
+const LF={type:"",who:"",prod:"",brand:"",lot:"",note:"",from:"",to:"",sort:"desc",lim:200};
+const logAct=l=>l.type==="in"?"In":l.type==="init"?"Existing stock":"Out";
+const logTag=l=>`<span class="tag ${l.type==="in"?"ok":l.type==="init"?"l":"er"}">${logAct(l)}</span>`;
+function logAmt(l){const sg=l.type==="out"?"−":"+";return l.amt?sg+l.amt+" "+(l.unit||""):sg+(+l.qty||0)}
+function fillOpt(id,pairs,label,cur){const el=$(id);el.innerHTML=`<option value="">${esc(label)}</option>`+pairs.map(([v,t])=>`<option value="${esc(v)}">${esc(t)}</option>`).join("");el.value=pairs.some(([v])=>v===cur)?cur:""}
+function renderLogs(){
+  if(!$("lbody"))return;
+  const by=Object.fromEntries(items.map(i=>[i.id,i])),num={};logs.slice().sort((a,b)=>a.at-b.at).forEach((l,i)=>num[l.id]=i+1);
+  const P=new Map(),B=new Map(),L=new Map(),W=new Map();
+  for(const l of logs){const it=by[l.item]||{},pn=(l.name||it.name||"").trim(),b=(it.brand||"").trim(),lt=(l.lot||it.lot||"").trim(),whoKey=l.byEmail||l.by||"";
+    if(pn)P.set(kk(pn),pn);if(b)B.set(kk(b),b);if(lt)L.set(kk(lt),lt);if(whoKey)W.set(whoKey,nm(whoKey))}
+  const so=m=>[...m.entries()].sort((a,b)=>a[1].localeCompare(b[1],undefined,{numeric:true,sensitivity:"base"}));
+  fillOpt("lf_who",so(W),"All",LF.who);fillOpt("lf_prod",so(P),"All",LF.prod);fillOpt("lf_brand",so(B),"All",LF.brand);fillOpt("lf_lot",so(L),"All",LF.lot);
+  LF.who=$("lf_who").value;LF.prod=$("lf_prod").value;LF.brand=$("lf_brand").value;LF.lot=$("lf_lot").value;
+  const q=$("lq").value.toLowerCase().trim(),t0=LF.from?new Date(LF.from+"T00:00:00").getTime():0,t1=LF.to?new Date(LF.to+"T23:59:59.999").getTime():0;
+  const arr=logs.filter(l=>{const it=by[l.item]||{},pn=l.name||it.name||"",b=it.brand||"",lt=l.lot||it.lot||"",whoKey=l.byEmail||l.by||"";
+    return(!LF.type||l.type===LF.type)&&(!LF.who||whoKey===LF.who)&&(!LF.prod||kk(pn)===LF.prod)&&(!LF.brand||kk(b)===LF.brand)&&(!LF.lot||kk(lt)===LF.lot)&&(!LF.note||(l.note||"").toLowerCase().includes(LF.note))&&(!t0||l.at>=t0)&&(!t1||l.at<=t1)&&(!q||[pn,lt,l.note,nm(whoKey),b].join(" ").toLowerCase().includes(q))}).sort((a,b)=>LF.sort==="desc"?b.at-a.at:a.at-b.at);
+  $("lsortic").textContent=LF.sort==="desc"?"▼":"▲";
+  $("lbody").innerHTML=arr.slice(0,LF.lim).map(l=>{const it=by[l.item]||{},whoKey=l.byEmail||l.by||"";return `<tr><td class="n">${num[l.id]}</td><td style="white-space:nowrap">${fmt(l.at)}</td><td>${logTag(l)}</td><td>${esc(nm(whoKey))}</td><td><b>${esc(l.name||it.name)}</b></td><td>${esc(it.brand||"")}</td><td>${esc(l.lot||it.lot||"")}</td><td class="a" style="color:var(--${l.type==="out"?"er":l.type==="in"?"ok":"c1"})">${esc(logAmt(l))}</td><td>${esc(l.note||"")}</td></tr>`}).join("")||'<tr><td colspan="9" class="mu" style="padding:16px">No matching actions.</td></tr>';
+  $("lcount").textContent=arr.length+" of "+logs.length+" actions";$("lmore").classList.toggle("hide",arr.length<=LF.lim);
+  histFill();
+}
+const syncLF=()=>{LF.type=$("lf_type").value;LF.who=$("lf_who").value;LF.prod=$("lf_prod").value;LF.brand=$("lf_brand").value;LF.lot=$("lf_lot").value;LF.note=$("lf_note").value.toLowerCase().trim();LF.from=$("lf_from").value;LF.to=$("lf_to").value;LF.lim=200};
+$("ls").addEventListener("input",e=>{if(e.target.id==="lf_note"||e.target.id==="lq"){syncLF();renderLogs()}});
+$("ls").addEventListener("change",e=>{if(/^lf_/.test(e.target.id)){syncLF();renderLogs()}});
+$("lth_date").onclick=()=>{LF.sort=LF.sort==="desc"?"asc":"desc";renderLogs()};
+$("lclear").onclick=()=>{["lf_type","lf_who","lf_prod","lf_brand","lf_lot","lf_note","lf_from","lf_to","lq"].forEach(id=>$(id).value="");syncLF();renderLogs()};
+$("lmore").onclick=()=>{LF.lim+=200;renderLogs()};
+
+// ---- Photos ----
+async function shrink(file,maxPx,max,q0=.85){
+  const bmp=await createImageBitmap(file);let s=Math.min(1,maxPx/Math.max(bmp.width,bmp.height)),q=q0,blob;
+  for(let i=0;i<6;i++){const c=document.createElement("canvas");c.width=Math.round(bmp.width*s);c.height=Math.round(bmp.height*s);c.getContext("2d").drawImage(bmp,0,0,c.width,c.height);
+    blob=await new Promise(r=>c.toBlob(r,"image/jpeg",q));if(!max||blob.size<=max)break;s*=.8;q*=.9;}
+  return blob;
+}
+const dataUrl=async f=>{const b=await shrink(f,640,90000,.7);return new Promise(r=>{const fr=new FileReader();fr.onload=()=>r(fr.result);fr.readAsDataURL(b)})};
+async function openCam(){
+  let stream;
+  try{stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:"environment",width:{ideal:1920}}})}
+  catch(e){$("file").click();return}
+  const box=$("cam");
+  box.innerHTML=`<div class="sheet"><div class="sh"><h2>Take label photo</h2><button class="x" id="cm_x">✕</button></div><video id="cm_v" autoplay playsinline muted style="width:100%;border-radius:16px;background:#000"></video><div class="mu" style="text-align:center;margin:8px 0">Hold steady and fill the frame</div><button class="btn" id="cm_ok">📸 Capture</button></div>`;
+  box.classList.remove("hide");const v=$("cm_v");v.srcObject=stream;
+  const done=()=>{stream.getTracks().forEach(t=>t.stop());box.classList.add("hide");box.innerHTML=""};
+  $("cm_x").onclick=done;
+  $("cm_ok").onclick=()=>{if(!v.videoWidth)return;const c=document.createElement("canvas");c.width=v.videoWidth;c.height=v.videoHeight;c.getContext("2d").drawImage(v,0,0);c.toBlob(async b=>{done();if(b){newImg=await dataUrl(b);lastFile=b;imgAuto=true;showPhoto();$("st").textContent="Photo captured. Fill in the details below."}},"image/jpeg",.92)};
+}
+$("snap").onclick=()=>openCam();$("up").onclick=()=>$("file2").click();$("pup").onclick=()=>$("file3").click();
+const labelFile=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;newImg=await dataUrl(f);lastFile=f;imgAuto=true;showPhoto();$("st").textContent="Photo added. Fill in the details below."};
+$("file").onchange=$("file2").onchange=labelFile;
+const showPhoto=()=>{$("pth").innerHTML=newImg?`<img src="${newImg}" alt="">`:PH;$("adj").classList.toggle("hide",!newImg);$("pup").textContent=newImg?"🖼 Replace product photo":"🖼 Add product photo"};
+$("file3").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)return;const u=await cropImage(f);if(!u)return;lastFile=f;newImg=u;imgAuto=false;showPhoto()};
+$("adj").onclick=async()=>{if(!lastFile)return;const u=await cropImage(lastFile);if(u){newImg=u;imgAuto=false;showPhoto()}};
+
+$("save").onclick=async()=>{
+  if(!canWrite){$("sv").textContent="View-only mode: sign in with an authorized account to add stock.";return}
+  const d={};F.forEach(k=>d[k]=$("f_"+k).value.trim());
+  if(!d.name){$("sv").textContent="Product name is required.";return}
+  const qty=parseInt($("f_qty").value)||0;if(qty<1){$("sv").textContent="Quantity must be at least 1.";return}
+  const price=$("f_price").value;$("save").disabled=true;
+  try{
+    const ex=d.lot&&items.find(i=>i.name===d.name&&i.brand===d.brand&&i.lot===d.lot&&i.loc===d.loc);let id;
+    if(ex){id=ex.id;const u={qty:(+ex.qty||0)+qty};if(!ex.img&&newImg)u.img=newImg;await db.doc("items/"+id).update(u);}
+    else{const r=await db.collection("items").add({...d,qty,price,img:newImg,by:uid,byEmail:userEmail,at:Date.now()});id=r.id;}
+    await db.collection("logs").add({type:"in",item:id,name:d.name,lot:d.lot,qty,price,by:uid,byEmail:userEmail,at:Date.now()});
+    F.forEach(k=>$("f_"+k).value="");resetRecv();$("f_qty").value=1;$("f_price").value="";newImg="";lastFile=null;imgAuto=false;showPhoto();
+    $("st").textContent="Ready for the next item.";$("sv").textContent="✓ Saved"+(ex?" (added to existing lot)":"");
+  }catch(err){$("sv").textContent="Save failed: "+(err.message||err.code)}
+  $("save").disabled=false;
+};
+
+// ---- Bulk take out ----
+let sel={};
+const sumX=()=>{const ids=Object.keys(sel).filter(k=>sel[k]>0);$("xsum").textContent="🛒 "+(ids.length?`${ids.length} item${ids.length>1?"s":""} in cart`:"Cart is empty");$("xsub").textContent=ids.length?cartSum()+" to take out":"Tap ＋ Add on an item to put it in the cart";$("xcart").disabled=!ids.length;document.querySelectorAll("[data-gids]").forEach(el=>{const n=el.dataset.gids.split(",").filter(id=>sel[id]).length;el.textContent=n+" in cart";el.style.display=n?"inline-block":"none"})};
+const openX=new Set();
+function renderX(){
+  if(!$("xlist"))return;
+  const q=$("xq").value.toLowerCase().trim();
+  for(const k of Object.keys(sel)){const it=items.find(i=>i.id===k);if(!it||!(+it.qty>0)){delete sel[k];delete mode[k]}else{const c=mode[k]==="a"?totalAmt(it):+it.qty;if(sel[k]>c)sel[k]=c}}
+  const live=b=>b.lots.filter(l=>+l.qty>0).sort((a,c)=>(expDate(a.exp)||9e15)-(expDate(c.exp)||9e15));
+  const gs=sortGroups(groups().filter(g=>g.tot>0&&filt(g,q)&&fOk(g)));
+  $("xlist").innerHTML=numbered(gs,(g,n)=>{const k=g.name.trim().toLowerCase(),bs=Object.values(g.brands).filter(b=>b.tot>0).sort((a,b)=>a.name.localeCompare(b.name)),ids=bs.flatMap(b=>live(b).map(l=>l.id));
+   return `<div class="card"><details data-k="${esc(k)}"${openX.has(k)?" open":""}><summary><div class="item" style="cursor:pointer"><div class="no">${n}</div><div class="th">${g.img?`<img src="${esc(g.img)}" alt="">`:PH}</div><div class="grow"><div class="nm" style="white-space:normal">${esc(g.name)}</div>
+   <div>${bs.slice(0,3).map(b=>`<span class="tag c">${esc(b.name)} · ${b.tot}</span>`).join("")}${bs.length>3?`<span class="tag">+${bs.length-3}</span>`:""}</div></div><div class="qty">${g.tot}<small>in stock</small></div></div>
+   <span class="tag l" data-gids="${ids.join(",")}" style="display:none;margin-top:6px"></span></summary>
+   ${bs.map(b=>`<div style="margin-top:12px"><b>${esc(b.name)}</b> <span class="mu">· ${b.tot} in stock</span>${live(b).map(l=>`<div class="lot" style="cursor:default"><div class="th">${l.img?`<img src="${esc(l.img)}" alt="">`:PH}</div><div style="min-width:0;flex:1"><div class="nm" style="font-size:13px">LOT ${esc(l.lot||"—")}</div><div class="mu">${l.loc?"📍 "+esc(l.loc)+" · ":""}${+l.qty} in stock</div><span class="tag ${expState(l.exp)}">Exp ${esc(l.exp||"?")}</span>${openTag(l)}</div>
+   <div class="stp" data-w="${l.id}">${ctl(l)}</div></div>`).join("")}</div>`).join("")}</details></div>`})||'<div class="card mu">Nothing in stock to take out.</div>';
+  sumX();
+}
+$("xlist").addEventListener("toggle",e=>{const k=e.target.dataset&&e.target.dataset.k;if(!k)return;e.target.open?openX.add(k):openX.delete(k)},true);
+function setSel(id,v,keep){const it=items.find(i=>i.id===id);if(!it)return;const a=mode[id]==="a";v=a?Math.max(0,Math.min(totalAmt(it),rd6(toLot(parseFloat(v)||0,curU(id,it),it)))):Math.max(0,Math.min(+it.qty||0,parseInt(v)||0));if(v>0||(keep&&a))sel[id]=v;else{delete sel[id];if(!a)delete mode[id]}sumX();return v;}
+$("xq").oninput=renderX;
+$("xlist").onclick=e=>{const b=e.target.closest("[data-s],[data-p],[data-x]");if(!b)return;
+  if(b.dataset.x){const id=b.dataset.x;delete sel[id];delete mode[id];sumX();refreshCtl(id);return}
+  if(b.dataset.p){const id=b.dataset.p;mode[id]="a";delete sel[id];refreshCtl(id);const inp=document.querySelector(`#xlist [data-an="${id}"]`);if(inp)inp.focus();return}
+  const id=b.dataset.s;setSel(id,(sel[id]||0)+ +b.dataset.d);refreshCtl(id)};
+$("xlist").onchange=e=>{const au=e.target.dataset.au;if(au){uni[au]=e.target.value;const inp=e.target.parentElement.querySelector("input");setSel(au,inp?inp.value:0);refreshCtl(au);return}const id=e.target.dataset.n||e.target.dataset.an;if(id)refreshCtl(id)};
+$("xlist").oninput=e=>{const id=e.target.dataset.n||e.target.dataset.an;if(id)setSel(id,e.target.value)};
+
+// ---- Stats & Excel ----
+$("sq").oninput=()=>renderStats();
+document.querySelectorAll("[data-sp]").forEach(b=>b.onclick=()=>{span=+b.dataset.sp;renderStats()});
+function renderStats(){
+  if(!$("slist"))return;let units=0,soon=0,exp=0;
+  for(const i of items){if(!(+i.qty>0))continue;units+=+i.qty;const t=expState(i.exp);if(t==="wa")soon++;if(t==="er")exp++}
+  const gs=groups();
+  $("kpi").innerHTML=[["Products",gs.length],["Units in stock",units],["Expiring < "+WARN+"d",soon],["Expired",exp]].map(([a,b])=>`<div class="card"><b>${b}</b><span class="mu">${a}</span></div>`).join("");
+  document.querySelectorAll("[data-sp]").forEach(b=>b.classList.toggle("on",+b.dataset.sp===span));
+  $("chart").innerHTML=monthChart(new Set(items.map(i=>i.id)),span);
+  const q=$("sq").value.toLowerCase().trim();
+  $("slist").innerHTML=numbered(sortGroups(gs.filter(g=>filt(g,q)&&fOk(g))),(g,n)=>groupCard(g,true,n))||'<div class="card mu">No data yet.</div>';
+}
+async function buildSheets(){
+  const by=Object.fromEntries(items.map(i=>[i.id,i])),D=t=>t?new Date(t).toLocaleString("en-GB"):"";
+  const info=(it,l)=>{it=it||{};l=l||{};return {"Product name":it.name||l.name||"",Brand:it.brand||"","Amount / size":it.mass||"","Concentration / purity":it.conc||"",LOT:it.lot||l.lot||"","REF / Cat. No.":it.ref||"",Expiry:it.exp||"",Storage:it.sto||"",Category:it.cat||"",Location:it.loc||"",Notes:it.note||""}};
+  const first={};for(const l of logs)if(l.type==="in"&&(!(l.item in first)||l.at<first[l.item]))first[l.item]=l.at;
+  const inn=logs.filter(l=>l.type==="in").map(l=>{const it=by[l.item],f=it&&first[l.item]===l.at;const w=l.byEmail||l.by||"";return {"Date received":f&&it.recvDate?it.recvDate:iso(l.at),"Received by":f&&it.recvBy?it.recvBy:nm(w),...info(it,l),"Quantity received":+l.qty,Price:l.price||"","Entered at":D(l.at),"Entered by":nm(w),"Note":l.note||""}});
+  const out=logs.filter(l=>l.type==="out").map(l=>{const w=l.byEmail||l.by||"";return {"Date taken":D(l.at),"Taken by":nm(w),...info(by[l.item],l),"Units taken (whole vials)":+l.qty,"Amount taken":l.amt?l.amt+" "+(l.unit||""):"","Purpose / note":l.note||""}});
+  const lot=items.slice().sort((a,b)=>(a.name||"").localeCompare(b.name||"")||(a.brand||"").localeCompare(b.brand||"")).map(i=>{const w=i.byEmail||i.by||"";return {...info(i),"In stock":+i.qty||0,"Existing stock":i.legacy?"Yes":"","Opened vial left":i.openRem?i.openRem+" "+unitName(i):"",Price:i.price||"","Date received":i.recvDate||(i.legacy?"Existing stock":iso(i.at)),"Received by":i.recvBy||(i.legacy?"":nm(w)),"Entered at":D(i.at),"Entered by":nm(w)}});
+  const earliest=lots=>{const x=lots.filter(l=>+l.qty>0&&expDate(l.exp)).sort((a,b)=>expDate(a.exp)-expDate(b.exp))[0];return x?x.exp:""};
+  const uniq=a=>[...new Set(a.filter(Boolean))].join(", ");
+  const prod=[],brand=[];
+  for(const g of groups()){const bs=Object.values(g.brands).sort((a,b)=>a.name.localeCompare(b.name)),all=bs.flatMap(b=>b.lots);
+    prod.push({"Product name":g.name,"Total in stock":g.tot,"Total received":g.inn,"Total taken out":g.out,Brands:bs.length,Lots:all.length,"Earliest expiry (in stock)":earliest(all),"Stock by brand":bs.map(b=>b.name+" ("+b.tot+")").join(", "),Locations:uniq(all.map(l=>l.loc)),Categories:uniq(all.map(l=>l.cat))});
+    for(const b of bs)brand.push({"Product name":g.name,Brand:b.name,"In stock":b.tot,Received:b.inn,"Taken out":b.out,Lots:b.lots.length,"Earliest expiry (in stock)":earliest(b.lots),"LOTs":uniq(b.lots.map(l=>l.lot)),"REF / Cat. No.":uniq(b.lots.map(l=>l.ref)),Locations:uniq(b.lots.map(l=>l.loc)),Storage:uniq(b.lots.map(l=>l.sto))})}
+  const act=logs.slice().sort((a,b)=>a.at-b.at).map((l,i)=>{const it=by[l.item]||{},w=l.byEmail||l.by||"";return {"No.":i+1,"Date & time":D(l.at),Action:logAct(l),Person:nm(w),"Product name":l.name||it.name||"",Brand:it.brand||"",LOT:l.lot||it.lot||"",Amount:logAmt(l),Note:l.note||""}});
+  return {in:inn,out,lot,prod,brand,act};
+}
+function sheetOf(d){const rows=d.length?d:[{"":"No data yet"}],ws=XLSX.utils.json_to_sheet(rows);
+  ws["!cols"]=Object.keys(rows[0]).map(k=>({wch:Math.min(42,Math.max(10,k.length+2,...rows.slice(0,200).map(r=>String(r[k]??"").length+2)))}));return ws;}
+async function exportXlsx(kind){
+  const msg=$("exmsg");msg.textContent="Preparing…";
+  try{if(!window.XLSX){msg.textContent="Excel library not loaded.";return}
+    const S=await buildSheets(),stock=[["By product",S.prod],["By brand",S.brand],["By lot (full details)",S.lot]];
+    const sets={in:[["Stock-in",S.in]],out:[["Stock-out",S.out]],act:[["Activity log",S.act]],stock,all:[...stock,["Stock-in",S.in],["Stock-out",S.out],["Activity log",S.act]]}[kind];
+    const wb=XLSX.utils.book_new();for(const [n,d] of sets)XLSX.utils.book_append_sheet(wb,sheetOf(d),n);
+    const nmf={in:"stock-in",out:"stock-out",act:"activity-log",stock:"stock-summary",all:"all"}[kind];
+    XLSX.writeFile(wb,"lab-"+nmf+"-"+iso()+".xlsx");
+    msg.textContent="✓ Downloaded";
+  }catch(e){msg.textContent="Download failed: "+(e.message||e)}
+}
+function openExport(){
+  const b=$("exp");
+  b.innerHTML=`<div class="sheet" style="max-width:440px"><div class="sh"><h2>Download Excel</h2><button class="x" id="ex_x">✕</button></div><div style="display:grid;gap:10px;margin-top:8px">${[["in","📥","Stock-in table","Every receipt: product details, quantity, date received, who received it"],["out","📤","Stock-out table","Every take-out: product details, date taken, who took it, purpose"],["act","📋","Activity log","Every action in time order (oldest first): who took or added what, and how much"],["stock","📊","Stock summary","What is left per product, brand and lot, with full details"],["all","🗂","Download all","All sheets above in one workbook"]].map(([k,i,t,d])=>`<button class="btn sec" data-ex="${k}" style="text-align:left;display:flex;gap:12px;align-items:center"><span style="font-size:24px">${i}</span><span><b>${t}</b><br><span class="mu" style="font-weight:600">${d}</span></span></button>`).join("")}</div><div class="msg" id="exmsg"></div></div>`;
+  b.classList.remove("hide");
+}
+$("exp").onclick=e=>{if(e.target===$("exp")||e.target.id==="ex_x"){$("exp").classList.add("hide");return}const k=e.target.closest("[data-ex]");if(k)exportXlsx(k.dataset.ex)};
+$("xl").onclick=$("hx").onclick=openExport;
+$("slist").onclick=e=>{const c=e.target.closest(".lot");if(c)openItem(c.dataset.id)};
+
+// ---- Expiry input ----
+const isExp=el=>/^(f|e|g)_exp$/.test(el.id||"");
+document.addEventListener("input",e=>{
+  if(!isExp(e.target))return;const del=e.inputType&&e.inputType.startsWith("delete");
+  let d=e.target.value.replace(/\D/g,"").slice(0,8);
+  if(d.length>4&&+d[4]>1)d=d.slice(0,4)+"0"+d.slice(4);
+  if(d.length>6&&+d[6]>3)d=d.slice(0,6)+"0"+d.slice(6);
+  d=d.slice(0,8);
+  if(d.length>=6&&+d.slice(4,6)>12)d=d.slice(0,4)+"12"+d.slice(6);
+  if(d.length>=6&&+d.slice(4,6)<1)d=d.slice(0,4)+"01"+d.slice(6);
+  if(d.length===8&&+d.slice(6,8)>31)d=d.slice(0,6)+"31";
+  let o=d.slice(0,4);if(d.length>4)o+="-"+d.slice(4,6);if(d.length>6)o+="-"+d.slice(6,8);
+  if(!del&&(d.length===4||d.length===6))o+="-";
+  e.target.value=o;
+});
+document.addEventListener("focusout",e=>{if(isExp(e.target))e.target.value=e.target.value.replace(/-+$/,"")});
+
+// ---- Filters, sorting, numbering ----
+const FS={cat:"",loc:"",sort:"az"},kk=x=>(x||"").trim().toLowerCase();
+const SORTS=[["az","Name A → Z"],["za","Name Z → A"],["qty","Most in stock"],["low","Lowest stock"],["exp","Earliest expiry"],["new","Recently added"]];
+const lotsOf=g=>Object.values(g.brands).flatMap(b=>b.lots);
+function fOk(g){const L=lotsOf(g);return(!FS.cat||L.some(l=>FS.cat==="__none"?!kk(l.cat):kk(l.cat)===FS.cat))&&(!FS.loc||L.some(l=>kk(l.loc)===FS.loc))}
+function sortGroups(a){
+  const ex=g=>{const L=lotsOf(g).filter(l=>+l.qty>0&&expDate(l.exp));return L.length?Math.min(...L.map(l=>+expDate(l.exp))):Infinity};
+  const nw=g=>Math.max(0,...lotsOf(g).map(l=>l.at||0)),nc=(x,y)=>x.name.localeCompare(y.name,undefined,{numeric:true,sensitivity:"base"});
+  const f={az:nc,za:(x,y)=>nc(y,x),qty:(x,y)=>y.tot-x.tot||nc(x,y),low:(x,y)=>x.tot-y.tot||nc(x,y),exp:(x,y)=>ex(x)-ex(y)||nc(x,y),new:(x,y)=>nw(y)-nw(x)||nc(x,y)}[FS.sort]||nc;
+  return a.slice().sort(f);
+}
+const letter=n=>{const c=(n||"#").trim().normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[đĐ]/g,"d").charAt(0).toUpperCase();return /[A-Z]/.test(c)?c:/\d/.test(c)?"0-9":"#"};
+function numbered(arr,fn){let last="";const useL=FS.sort==="az"||FS.sort==="za";return arr.map((g,i)=>{let h="";if(useL){const L=letter(g.name);if(L!==last){h=`<div class="letter">${L}</div>`;last=L}}return h+fn(g,i+1)}).join("")}
+function renderBars(){
+  const cats={},locs={};let none=0;const gs=groups();
+  for(const g of gs){const L=lotsOf(g),cs=new Set(),ls=new Set();let nn=false;
+    for(const l of L){if(kk(l.cat)){cs.add(kk(l.cat));cats[kk(l.cat)]=cats[kk(l.cat)]||{l:l.cat.trim(),n:0}}else nn=true;if(kk(l.loc)){ls.add(kk(l.loc));locs[kk(l.loc)]=l.loc.trim()}}
+    cs.forEach(k=>cats[k].n++);if(nn)none++;}
+  const chip=(v,t,n)=>`<button class="chip${FS.cat===v?" on":""}" data-cat="${esc(v)}">${esc(t)} <span style="opacity:.7">${n}</span></button>`;
+  const opt=(v,t,cur)=>`<option value="${esc(v)}"${v===cur?" selected":""}>${esc(t)}</option>`;
+  const html=`<div class="fb"><div class="chips">${chip("","All",gs.length)}${Object.entries(cats).sort((a,b)=>a[1].l.localeCompare(b[1].l)).map(([k,o])=>chip(k,o.l,o.n)).join("")}${none?chip("__none","No category",none):""}</div>
+  <div class="row"><select data-f="loc">${opt("","All locations",FS.loc)}${Object.entries(locs).sort((a,b)=>a[1].localeCompare(b[1])).map(([k,l])=>opt(k,"📍 "+l,FS.loc)).join("")}</select><select data-f="sort">${SORTS.map(([v,t])=>opt(v,t,FS.sort)).join("")}</select></div>${isAdmin?`<button class="mlink" data-mng="1">⚙ Manage categories &amp; locations</button>`:""}</div>`;
+  for(const t of ["kho","xuat","stats"]){const el=$("fb_"+t);if(el)el.innerHTML=html}
+}
+const rerenderAll=()=>{renderBars();renderList();renderX();renderStats()};
+document.addEventListener("click",e=>{const c=e.target.closest(".chip");if(!c)return;FS.cat=c.dataset.cat;rerenderAll()});
+document.addEventListener("change",e=>{const f=e.target.dataset&&e.target.dataset.f;if(!f)return;FS[f]=e.target.value;rerenderAll()});
+
+// ---- Managed categories & locations ----
+let lists={cats:[],locs:[]},mEdit=null,mDel=null,mMsg="";
+const fldOf=k=>k==="cats"?"cat":"loc";
+function unionList(kind){const f=fldOf(kind),m=new Map();for(const v of lists[kind]||[])if(kk(v)&&!m.has(kk(v)))m.set(kk(v),v.trim());for(const i of items){const v=(i[f]||"").trim();if(v&&!m.has(kk(v)))m.set(kk(v),v)}return [...m.values()].sort((a,b)=>a.localeCompare(b,undefined,{numeric:true,sensitivity:"base"}))}
+function setSelect(sel,v){if(v==="__new")v="";const o=[...sel.options].find(o=>o.value!=="__new"&&kk(o.value)===kk(v));if(o)sel.value=o.value;else if(v){const n=document.createElement("option");n.value=v;n.textContent=v;sel.insertBefore(n,sel.lastElementChild);sel.value=v}else sel.value="";sel.dataset.prev=sel.value}
+const setF=(el,v)=>el.tagName==="SELECT"?setSelect(el,v):(el.value=v);
+function fillSelects(){
+  for(const kind of ["cats","locs"]){const vals=unionList(kind),suf=fldOf(kind);
+    document.querySelectorAll(`select.sl[id$="_${suf}"]`).forEach(sel=>{const cur=sel.value;
+      sel.innerHTML=`<option value="">— none —</option>`+vals.map(v=>`<option value="${esc(v)}">${esc(v)}</option>`).join("")+(isAdmin?`<option value="__new">＋ Add / edit list…</option>`:"");setSelect(sel,cur)})}
+}
+document.addEventListener("change",e=>{const t=e.target;if(!t.classList||!t.classList.contains("sl"))return;if(t.value==="__new"){t.value=t.dataset.prev||"";openMng()}else t.dataset.prev=t.value});
+document.addEventListener("click",e=>{if(e.target.closest("[data-mng]")||e.target.closest("#hm")){if(!isAdmin)return;openMng()}});
+const saveLists=()=>db.doc("meta/lists").set({cats:lists.cats,locs:lists.locs});
+const usage=(kind,v)=>items.filter(i=>kk(i[fldOf(kind)])===kk(v)).length;
+function openMng(){if(!isAdmin)return;mEdit=mDel=null;mMsg="";$("mng").classList.remove("hide");renderMng(true)}
+function renderMng(force){
+  const box=$("mng");if(box.classList.contains("hide"))return;
+  if(!force&&box.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return;
+  const sec=(kind,title,icon)=>{const vals=unionList(kind),what=kind==="cats"?"uncategorized":"unassigned";
+    return `<div class="card" style="box-shadow:none"><b>${icon} ${title}</b>${vals.map(v=>{const n=usage(kind,v),k=kind+"|"+v;
+      if(mEdit===k)return `<div class="lot" style="cursor:default"><input data-ren="1" value="${esc(v)}" style="flex:1"><button class="btn sm" data-act="ren-ok" data-k="${esc(k)}">Save</button><button class="btn sec sm" data-act="cancel">✕</button></div>`;
+      if(mDel===k)return `<div class="lot" style="cursor:default;background:var(--erb)"><div class="grow" style="font-size:13px"><b>Delete “${esc(v)}”?</b><br>${n?`${n} lot${n>1?"s":""} will become ${what}.`:"Not used by any item."}</div><button class="btn dg sm" data-act="del-ok" data-k="${esc(k)}">Delete</button><button class="btn sec sm" data-act="cancel">✕</button></div>`;
+      return `<div class="lot" style="cursor:default"><div class="grow nm" style="font-size:14px">${esc(v)}</div><span class="tag">${n} lot${n===1?"":"s"}</span><button class="btn sec sm" data-act="ren" data-k="${esc(k)}">✏</button><button class="btn sec sm" data-act="del" data-k="${esc(k)}">🗑</button></div>`}).join("")||'<div class="mu" style="margin:8px 0">Nothing yet.</div>'}
+      <div class="row" style="margin-top:10px"><input data-add="${kind}" placeholder="New ${kind==="cats"?"category":"location"}…"><button class="btn sm" data-act="add" data-k="${kind}" style="flex:none">Add</button></div></div>`};
+  box.innerHTML=`<div class="sheet"><div class="sh"><h2>Categories &amp; locations</h2><button class="x" id="mg_x">✕</button></div><div class="msg">${esc(mMsg)}</div>${sec("cats","Categories","🏷")}${sec("locs","Locations","📍")}</div>`;
+}
+$("mng").onkeydown=e=>{if(e.key!=="Enter"||e.target.tagName!=="INPUT")return;const b=e.target.dataset.add?$("mng").querySelector(`[data-act="add"][data-k="${e.target.dataset.add}"]`):$("mng").querySelector('[data-act="ren-ok"]');if(b)b.click()};
+$("mng").onclick=async e=>{
+  if(e.target===$("mng")||e.target.id==="mg_x"){$("mng").classList.add("hide");return}
+  if(!isAdmin)return;
+  const b=e.target.closest("[data-act]");if(!b)return;
+  const act=b.dataset.act,k=b.dataset.k||"",i=k.indexOf("|"),kind=i<0?k:k.slice(0,i),val=i<0?"":k.slice(i+1),f=fldOf(kind);
+  if(act==="cancel"){mEdit=mDel=null;return renderMng(true)}
+  if(act==="ren"){mEdit=k;mDel=null;return renderMng(true)}
+  if(act==="del"){mDel=k;mEdit=null;return renderMng(true)}
+  const dedupe=a=>[...new Map(a.map(x=>[kk(x),x])).values()];
+  try{
+    if(act==="add"){const v=$("mng").querySelector(`[data-add="${kind}"]`).value.trim();if(!v)return;
+      if(unionList(kind).some(x=>kk(x)===kk(v))){mMsg="“"+v+"” already exists.";return renderMng(true)}
+      lists[kind]=[...unionList(kind),v];await saveLists();mMsg="✓ Added “"+v+"”"}
+    if(act==="ren-ok"){const v=$("mng").querySelector("[data-ren]").value.trim();if(!v)return;
+      const aff=items.filter(x=>kk(x[f])===kk(val));for(const x of aff)await db.doc("items/"+x.id).update({[f]:v});
+      lists[kind]=dedupe(unionList(kind).map(x=>kk(x)===kk(val)?v:x));await saveLists();mEdit=null;mMsg="✓ Renamed"+(aff.length?" ("+aff.length+" lot"+(aff.length>1?"s":"")+" updated)":"")}
+    if(act==="del-ok"){const aff=items.filter(x=>kk(x[f])===kk(val));for(const x of aff)await db.doc("items/"+x.id).update({[f]:""});
+      lists[kind]=unionList(kind).filter(x=>kk(x)!==kk(val));await saveLists();mDel=null;mMsg="✓ Deleted"}
+  }catch(err){mMsg="Failed: "+(err.message||err.code)}
+  renderMng(true);
+};
+fillSelects();
+
+// ---- Cart ----
+let mode={};
+const parseMass=m=>{const x=/^\s*(\d+(?:[.,]\d+)?)\s*([a-zA-Zµμ%]+(?:\s?\/\s?[a-zA-Zµμ]+)?)/.exec(m||"");if(!x)return null;const n=parseFloat(x[1].replace(",","."));return n>0?{n,u:x[2]}:null};
+const unitName=l=>{const P=parseMass(l.mass);return P?P.u:""};
+let uni={};const rd6=x=>Math.round(x*1e6)/1e6,ukey=u=>(u||"").toLowerCase().replace(/[μµ]/g,"u");
+const UF={mass:{kg:1e3,g:1,mg:1e-3,ug:1e-6,mcg:1e-6,ng:1e-9},vol:{l:1,ml:1e-3,ul:1e-6}};
+const fam=u=>ukey(u) in UF.mass?"mass":ukey(u) in UF.vol?"vol":null,fac=u=>{const f=fam(u);return f?UF[f][ukey(u)]:1};
+const unitOpts=l=>{const P=parseMass(l.mass);if(!P)return[];const f=fam(P.u);return f==="mass"?["kg","g","mg","µg"]:f==="vol"?["L","mL","µL"]:[P.u]};
+const curU=(id,l)=>{const P=parseMass(l.mass);if(!P)return"";return uni[id]||(unitOpts(l).find(o=>ukey(o)===ukey(P.u))||P.u)};
+const toLot=(v,u,l)=>{const P=parseMass(l.mass);return P?v*fac(u)/fac(P.u):v},fromLot=(v,u,l)=>{const P=parseMass(l.mass);return P?v*fac(P.u)/fac(u):v};
+const shown=l=>sel[l.id]?rd6(fromLot(sel[l.id],curU(l.id,l),l)):"";
+const unitSel=l=>{const o=unitOpts(l),cu=curU(l.id,l);return o.length<2?`<span class="mu">${esc(cu)}</span>`:`<select class="usel" data-au="${l.id}">${o.map(x=>`<option value="${esc(x)}"${ukey(x)===ukey(cu)?" selected":""}>${esc(x)}</option>`).join("")}</select>`};
+function totalAmt(it){const P=parseMass(it.mass),q=+it.qty||0;if(!P||q<1)return 0;const o=Math.min(+it.openRem||0,P.n),opened=o>0?o:0;return rd6(opened+(q-(opened>0?1:0))*P.n)}
+const openTag=l=>{const P=parseMass(l.mass),o=+l.openRem||0;return P&&o>0&&+l.qty>0?`<span class="tag l" style="font-size:12px">◔ ${o} ${esc(P.u)} left in opened vial</span>`:""};
+const stockTag=l=>`<span class="tag">${+l.qty} in stock</span>`+openTag(l);
+function cartSum(){let u=0;const am={};for(const [id,v] of Object.entries(sel)){if(!v)continue;if(mode[id]==="a"){const it=items.find(i=>i.id===id),un=it?unitName(it):"";am[un]=(am[un]||0)+v}else u+=v}const parts=[];if(u)parts.push(u+" unit"+(u>1?"s":""));for(const [un,v] of Object.entries(am))parts.push((Math.round(v*1000)/1000)+" "+un);return parts.join(" + ")}
+const ctl=l=>{if(mode[l.id]==="a")return `<input type="number" step="any" min="0" max="${rd6(fromLot(totalAmt(l),curU(l.id,l),l))}" value="${shown(l)}" placeholder="Amount" data-an="${l.id}" inputmode="decimal" style="width:92px">${unitSel(l)}<button data-x="${l.id}" aria-label="Cancel">✕</button>`;if(sel[l.id]){
+  return `<button data-s="${l.id}" data-d="-1">−</button><input type="number" min="0" max="${+l.qty}" value="${sel[l.id]}" data-n="${l.id}" inputmode="numeric"><button data-s="${l.id}" data-d="1">＋</button>`}
+  return `<button class="btn sm" data-s="${l.id}" data-d="1">＋ Add</button>`+(parseMass(l.mass)?`<button class="btn sec sm" data-p="${l.id}" title="Take only part of a vial">⚖ Part</button>`:"")};
+function cartCtl(l){if(mode[l.id]==="a")return `<div class="stp"><input type="number" step="any" min="0" max="${rd6(fromLot(totalAmt(l),curU(l.id,l),l))}" value="${shown(l)}" placeholder="Amount" data-cn="${l.id}" inputmode="decimal" style="width:84px">${unitSel(l)}</div>`;
+  return `<div class="stp"><button data-c="${l.id}" data-d="-1">−</button><input type="number" min="0" max="${+l.qty}" value="${sel[l.id]}" data-cn="${l.id}" inputmode="numeric"><button data-c="${l.id}" data-d="1">＋</button></div>`}
+function modeRow(l){const P=parseMass(l.mass);if(!P)return"";const a=mode[l.id]==="a";return `<div style="flex:1 1 100%;display:flex;gap:6px;align-items:center;flex-wrap:wrap"><button class="seg${a?"":" on"}" data-md="${l.id}" data-m="u">Whole units</button><button class="seg${a?" on":""}" data-md="${l.id}" data-m="a">Part of a vial</button>${a?`<span class="mu">Available: ${rd6(fromLot(totalAmt(l),curU(l.id,l),l))} ${esc(curU(l.id,l))}</span>`:""}</div>`}
+function refreshCtl(id){const w=document.querySelector(`#xlist [data-w="${id}"]`),it=items.find(i=>i.id===id);if(w&&it)w.innerHTML=ctl(it)}
+let cartStep=0,cartMsg="",notes={};
+$("xcart").onclick=()=>{cartStep=0;$("cart").classList.remove("hide");renderCart(true)};
+function renderCart(force){
+  const box=$("cart");if(box.classList.contains("hide"))return;
+  if(!force&&box.contains(document.activeElement)&&document.activeElement.tagName==="INPUT")return;
+  if(cartStep===2){box.innerHTML=`<div class="sheet"><div style="text-align:center;padding:18px 0"><div style="font-size:44px">✅</div><b style="font-size:17px">${esc(cartMsg)}</b></div><button class="btn" id="ct_done">Done</button></div>`;return}
+  const rows=Object.keys(sel).map(id=>items.find(i=>i.id===id)).filter(Boolean);
+  if(!rows.length){box.innerHTML=`<div class="sheet"><div class="sh"><h2>🛒 Cart</h2><button class="x" id="ct_x">✕</button></div><div class="card mu">Your cart is empty.</div></div>`;return}
+  if(cartStep===1){box.innerHTML=`<div class="sheet"><div class="sh"><h2>Confirm take out</h2><button class="x" id="ct_x">✕</button></div>
+  <div class="card" style="background:var(--wab);border-color:var(--wa);box-shadow:none">Take out <b>${cartSum()}</b> from <b>${rows.length} item${rows.length>1?"s":""}</b>? Stock will be reduced and recorded under <b>${esc(myName||"your name")}</b>.</div>
+  ${rows.map(l=>`<div class="top" style="padding:6px 4px;border-bottom:1px dashed var(--bd)"><div style="min-width:0"><div class="nm" style="font-size:14px">${esc(l.name)}</div><div class="mu">${esc(l.brand)} · LOT ${esc(l.lot||"—")}</div>${notes[l.id]?`<div class="mu">Purpose: ${esc(notes[l.id])}</div>`:""}</div><b>−${mode[l.id]==="a"?rd6(fromLot(sel[l.id],curU(l.id,l),l))+" "+esc(curU(l.id,l)):sel[l.id]}</b></div>`).join("")}
+  <div class="row" style="margin-top:14px"><button class="btn sec" id="ct_back">Back</button><button class="btn" id="ct_yes">Yes, confirm</button></div><div class="msg" id="ct_msg">${esc(cartMsg)}</div></div>`;return}
+  box.innerHTML=`<div class="sheet"><div class="sh"><h2>🛒 Cart</h2><button class="x" id="ct_x">✕</button></div>
+  ${rows.map(l=>`<div class="lot" style="cursor:default;flex-wrap:wrap"><div class="th">${l.img?`<img src="${esc(l.img)}" alt="">`:PH}</div><div style="min-width:0;flex:1"><div class="nm" style="font-size:14px">${esc(l.name)}</div><div class="mu">${esc(l.brand)} · LOT ${esc(l.lot||"—")}${l.loc?" · 📍 "+esc(l.loc):""}</div><span class="tag ${expState(l.exp)}">Exp ${esc(l.exp||"?")}</span> ${stockTag(l)}</div>
+  ${cartCtl(l)}<button class="x" data-rm="${l.id}" aria-label="Remove">✕</button>${modeRow(l)}<input data-nt="${l.id}" value="${esc(notes[l.id]||"")}" placeholder="Purpose / note for this item (optional)" style="flex:1 1 100%"></div>`).join("")}
+  <div class="msg" style="color:var(--er)">${esc(cartMsg)}</div><button class="btn" id="ct_go" style="margin-top:6px">Take out · ${cartSum()}</button></div>`;
+}
+const cartSet=(id,v)=>{setSel(id,v,true);refreshCtl(id)};
+$("cart").onclick=async e=>{
+  const t=e.target,close=()=>$("cart").classList.add("hide");
+  if(t===$("cart")||t.id==="ct_x"||t.id==="ct_done")return close();
+  if(!canWrite)return;
+  const c=t.closest("[data-c]"),rm=t.closest("[data-rm]");
+  if(c){cartSet(c.dataset.c,(sel[c.dataset.c]||0)+ +c.dataset.d);return renderCart(true)}
+  if(rm){const id=rm.dataset.rm;delete sel[id];delete mode[id];sumX();refreshCtl(id);return renderCart(true)}
+  const md=t.closest("[data-md]");if(md){const id=md.dataset.md,it=items.find(i=>i.id===id);if(!it)return;if(md.dataset.m==="a"){if(!parseMass(it.mass))return;mode[id]="a";sel[id]=0}else{delete mode[id];sel[id]=1}refreshCtl(id);sumX();return renderCart(true)}
+  if(t.id==="ct_go"){const bad=Object.keys(sel).filter(id=>mode[id]==="a"&&!(sel[id]>0));if(bad.length){cartMsg="Enter an amount for every ⚖ item, or remove it.";return renderCart(true)}cartStep=1;cartMsg="";return renderCart(true)}
+  if(t.id==="ct_back"){cartStep=0;return renderCart(true)}
+  if(t.id==="ct_yes"){
+    t.disabled=true;t.textContent="Working…";let n=0;const sumTxt=cartSum();
+    try{for(const id of Object.keys(sel)){const it=items.find(i=>i.id===id);if(!it)continue;const note=(notes[id]||"").trim(),base={type:"out",item:id,name:it.name,lot:it.lot,note,by:uid,byEmail:userEmail,at:Date.now()};
+      if(mode[id]==="a"&&parseMass(it.mass)){const P=parseMass(it.mass);let A=Math.min(sel[id],totalAmt(it));const req=A;let qty=+it.qty||0,open=Math.min(+it.openRem||0,P.n),used=0;if(req<=0)continue;
+        while(A>1e-9&&qty>0){const av=open>0?open:P.n,use=Math.min(A,av),left=Math.round((av-use)*1e6)/1e6;A=Math.round((A-use)*1e6)/1e6;if(left<=1e-9){qty--;used++;open=0}else open=left}
+        await db.doc("items/"+id).update({qty,openRem:qty>0?open:0});await db.collection("logs").add({...base,qty:used,amt:rd6(fromLot(req,curU(id,it),it)),unit:curU(id,it)})}
+      else{const q=Math.min(sel[id],+it.qty||0);if(q<1)continue;const nq=(+it.qty||0)-q,up={qty:nq};if(nq<1)up.openRem=0;await db.doc("items/"+id).update(up);await db.collection("logs").add({...base,qty:q})}
+      n++}
+      sel={};mode={};notes={};uni={};cartStep=2;cartMsg=`Took out ${sumTxt} from ${n} item${n>1?"s":""}`;renderX();renderCart(true);
+    }catch(err){cartMsg="Failed: "+(err.message||err.code);renderCart(true)}
+  }
+};
+$("cart").oninput=e=>{const t=e.target;if(t.dataset.nt)notes[t.dataset.nt]=t.value;else if(t.dataset.cn){setSel(t.dataset.cn,t.value);}};
+$("cart").onchange=e=>{const t=e.target;if(t.dataset.au){const au=t.dataset.au,inp=t.parentElement.querySelector("input");uni[au]=t.value;setSel(au,inp?inp.value:0,true);refreshCtl(au);return renderCart(true)}if(t.dataset.cn){cartSet(t.dataset.cn,t.value);renderCart(true)}};
+
+// ---- Account, Google Sign-In & Admin-Assigned Member Names ----
+function renderAcct(){
+  const rn=roleName();
+  const desc=isAdmin
+    ?"Admin: manage stock, categories/locations, import existing stock, and assign display names / edit permissions for lab members."
+    :canWrite
+    ?"Member: add stock, take stock out, edit lots, and download reports under your assigned lab name."
+    :"View only: browse stock, stats, and history. Sign in with an approved lab account to make changes.";
+
+  let memberBox="";
+  if(isAdmin){
+    memberBox=`<div class="sep"></div><b>Lab members &amp; display names</b>
+    <div class="mu" style="margin:4px 0 8px">Members listed here can edit stock, and their <b>Display name</b> is shown in stock &amp; logs instead of email.</div>
+    ${allowedMembers.map((m,idx)=>`<div class="lot" style="cursor:default"><div class="grow" style="font-size:13px"><b>${esc(m.displayName||m.email)}</b><br><span class="mu">${esc(m.email)}</span></div><button class="btn sec sm" data-rm-mem="${idx}">Remove</button></div>`).join("")||'<div class="mu">No members added yet.</div>'}
+    <div class="row" style="margin-top:8px"><input id="mem_name" placeholder="Display name (e.g. Lan)"><input id="mem_email" placeholder="member@gmail.com"><button class="btn sm" id="mem_add" style="flex:none">Add</button></div>
+    <div class="msg" id="mem_msg"></div>`;
+  }
+
+  $("acct").innerHTML=`<div class="sheet" style="max-width:440px"><div class="sh"><h2>Account &amp; Access</h2><button class="x" id="ac_x">✕</button></div>
+  ${user
+    ?`<div style="display:flex;gap:12px;align-items:center;margin:8px 0 12px"><span class="av" style="width:48px;height:48px;font-size:22px;background:${esc(myColor)}">${esc((myName||"?").trim().charAt(0).toUpperCase())}</span><div><b style="font-size:16px">${esc(myName||"Member")}</b><div class="mu">Signed in</div></div></div>`
+    :`<div class="card" style="box-shadow:none;margin:8px 0 12px"><b>Currently viewing as guest (View only)</b><div class="mu" style="margin-top:4px">Sign in with your approved Google account to add, edit, or take out chemicals.</div></div>`}
+  <div class="card" style="box-shadow:none"><b>Role: ${esc(rn)}</b><div class="mu" style="margin-top:4px;font-size:13px">${esc(desc)}</div></div>
+  ${user
+    ?`<button class="btn sec" id="btn_out">Sign out</button>`
+    :`<button class="btn" id="btn_in">Sign in with Google</button>`}
+  <div class="msg" id="ac_msg"></div>
+  ${memberBox}</div>`;
+  $("acct").classList.remove("hide");
+}
+$("me").onclick=renderAcct;
+$("acct").onclick=async e=>{
+  const t=e.target;
+  if(t===$("acct")||t.id==="ac_x"){$("acct").classList.add("hide");return}
+  if(t.id==="btn_in"){
+    try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());renderAcct();}
+    catch(err){if($("ac_msg"))$("ac_msg").textContent="Sign-in failed: "+(err.message||err.code)}
+  }
+  if(t.id==="btn_out"){
+    await auth.signOut();renderAcct();
+  }
+  if(t.id==="mem_add"&&isAdmin){
+    const em=($("mem_email").value||"").trim().toLowerCase();
+    const dn=($("mem_name").value||"").trim()||em.split("@")[0];
+    if(!em||!em.includes("@")){$("mem_msg").textContent="Enter a valid email.";return}
+    const next=allowedMembers.filter(x=>(x.email||"").toLowerCase()!==em).concat([{email:em,displayName:dn}]);
+    try{await db.doc("meta/access").set({members:next},{merge:true});renderAcct();$("mem_msg").textContent="✓ Saved "+dn;}
+    catch(err){$("mem_msg").textContent="Failed: "+(err.message||err.code)}
+  }
+  const rm=t.closest("[data-rm-mem]");
+  if(rm&&isAdmin){
+    const idx=+rm.dataset.rmMem;
+    const next=allowedMembers.filter((_,i)=>i!==idx);
+    try{await db.doc("meta/access").set({members:next},{merge:true});renderAcct();}
+    catch(err){if($("mem_msg"))$("mem_msg").textContent="Failed: "+(err.message||err.code)}
+  }
+};
+
+// ---- Existing stock import (admin) ----
+$("im_form").innerHTML=fieldsHTML("g_");
+const addLegacy=async d=>{const r=await db.collection("items").add({...d,legacy:true,img:"",by:uid,byEmail:userEmail,at:Date.now()});await db.collection("logs").add({type:"init",item:r.id,name:d.name,lot:d.lot,qty:d.qty,note:"Existing stock",by:uid,byEmail:userEmail,at:Date.now()})};
+$("im_save").onclick=async()=>{
+  if(!isAdmin)return;
+  const d={};F.forEach(k=>d[k]=($("g_"+k).value||"").trim());
+  if(!d.name){$("im_msg").textContent="Product name is required.";return}
+  d.qty=parseInt($("g_qty").value)||0;if(d.qty<1){$("im_msg").textContent="Quantity must be at least 1.";return}
+  d.openRem=Math.max(0,parseFloat($("g_open").value)||0);d.price=$("g_price").value;
+  $("im_save").disabled=true;
+  try{await addLegacy(d);F.forEach(k=>$("g_"+k).value="");$("g_qty").value=1;$("g_open").value="";$("g_price").value="";$("im_msg").textContent="✓ Added as existing stock"}
+  catch(err){$("im_msg").textContent="Failed: "+(err.message||err.code)}
+  $("im_save").disabled=false;
+};
+const COLS=["Product name","Brand","Amount / size","Concentration / purity","LOT","REF / Cat. No.","Expiry","Storage","Category","Location","Quantity (units)","Opened vial left","Date received","Received by","Price","Notes"];
+const KEYMAP={productname:"name",name:"name",product:"name",brand:"brand",manufacturer:"brand",amountsize:"mass",amount:"mass",size:"mass",mass:"mass",concentrationpurity:"conc",concentration:"conc",purity:"conc",lot:"lot",lotno:"lot",batch:"lot",refcatno:"ref",ref:"ref",catno:"ref",catalog:"ref",expiry:"exp",expirydate:"exp",exp:"exp",storage:"sto",storagecondition:"sto",category:"cat",location:"loc",quantityunits:"qty",quantity:"qty",qty:"qty",openedvialleft:"openRem",openedvial:"openRem",datereceived:"recvDate",receiveddate:"recvDate",receivedby:"recvBy",price:"price",notes:"note",note:"note"};
+const cellStr=(v,isDate)=>{if(v==null)return"";if(isDate&&typeof v==="number"&&window.XLSX&&XLSX.SSF){const c=XLSX.SSF.parse_date_code(v);if(c)return c.y+"-"+String(c.m).padStart(2,"0")+"-"+String(c.d).padStart(2,"0")}
+  v=String(v).trim();if(isDate){const m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(v);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")}return v};
+let impRows=[];
+$("im_tpl").onclick=async()=>{
+  if(!window.XLSX)return;
+  const ex={};COLS.forEach(c=>ex[c]="");
+  Object.assign(ex,{"Product name":"Lipopolysaccharides","Brand":"Servicebio","Amount / size":"10 mg","Concentration / purity":"≥500000 EU/mg","LOT":"2601L052","REF / Cat. No.":"GC205009-10mg","Expiry":"2030-01","Storage":"2-8°C","Category":"Reagent","Location":"Fridge 4°C","Quantity (units)":2,"Opened vial left":6});
+  const ws=XLSX.utils.json_to_sheet([ex],{header:COLS});ws["!cols"]=COLS.map(c=>({wch:Math.max(14,c.length+2)}));
+  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Existing stock");
+  XLSX.writeFile(wb,"existing-stock-template.xlsx");
+};
+$("im_pick").onclick=()=>$("im_file").click();
+$("im_file").onchange=async e=>{
+  if(!isAdmin)return;
+  const f=e.target.files[0];e.target.value="";if(!f)return;const pv=$("im_prev");pv.innerHTML='<div class="msg">Reading file…</div>';impRows=[];
+  try{if(!window.XLSX)throw new Error("Excel reader not loaded");
+    const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:"string"}):XLSX.read(await f.arrayBuffer(),{type:"array"});
+    const raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:"",raw:true}),bad=[];
+    raw.forEach((row,i)=>{const d={};for(const [h,v] of Object.entries(row)){const k=KEYMAP[String(h).toLowerCase().replace(/[^a-z]/g,"")];if(k)d[k]=cellStr(v,k==="exp"||k==="recvDate")}
+      if(!Object.values(d).some(Boolean))return;
+      if(!d.name){bad.push("Row "+(i+2)+": missing product name, skipped");return}
+      const q=d.qty===""||d.qty==null?1:parseInt(d.qty);if(!(q>=1)){bad.push("Row "+(i+2)+" ("+d.name+"): quantity must be 1 or more, skipped");return}
+      impRows.push({name:d.name,brand:d.brand||"",mass:d.mass||"",conc:d.conc||"",lot:d.lot||"",ref:d.ref||"",exp:d.exp||"",sto:d.sto||"",note:d.note||"",cat:d.cat||"",loc:d.loc||"",recvDate:d.recvDate||"",recvBy:d.recvBy||"",qty:q,openRem:Math.max(0,parseFloat(d.openRem)||0),price:d.price||""})});
+    pv.innerHTML=`<div class="msg"><b>${impRows.length}</b> item${impRows.length===1?"":"s"} ready to import${bad.length?`, <b>${bad.length}</b> skipped`:""}.</div>
+    ${impRows.slice(0,8).map(x=>`<div class="top" style="padding:5px 2px;border-bottom:1px dashed var(--bd);font-size:13px"><div style="min-width:0"><b>${esc(x.name)}</b> <span class="mu">${esc(x.brand)} · LOT ${esc(x.lot||"—")}</span></div><b>${x.qty}</b></div>`).join("")}
+    ${impRows.length>8?`<div class="mu" style="margin-top:4px">…and ${impRows.length-8} more</div>`:""}
+    ${bad.slice(0,6).map(t=>`<div class="mu" style="color:var(--er)">${esc(t)}</div>`).join("")}
+    ${impRows.length?`<button class="btn" id="im_go" style="margin-top:12px">Import ${impRows.length} as existing stock</button>`:""}`;
+  }catch(err){pv.innerHTML=`<div class="msg" style="color:var(--er)">Couldn't read the file (${esc(err.message||"error")}). Use the template.</div>`}
+};
+$("im_prev").onclick=async e=>{if(!isAdmin||e.target.id!=="im_go")return;const b=e.target,rows=impRows.slice();b.disabled=true;let n=0;
+  try{for(const d of rows){await addLegacy(d);n++;b.textContent=`Importing ${n}/${rows.length}…`}impRows=[];$("im_prev").innerHTML=`<div class="msg" style="color:var(--ok)">✓ Imported ${n} item${n===1?"":"s"} as existing stock.</div>`}
+  catch(err){$("im_prev").innerHTML=`<div class="msg" style="color:var(--er)">Stopped after ${n} of ${rows.length}: ${esc(err.message||err.code||"error")}. Items already imported stay in stock.</div>`}};
+
+function cropImage(file){return new Promise(async res=>{
+  const bmp=await createImageBitmap(file),S=640;let rot=0,zoom=1,ox=0,oy=0;const box=$("crop");
+  box.innerHTML=`<div class="sheet"><div class="sh"><h2>Adjust photo</h2><button class="x" id="c_x">✕</button></div><canvas id="c_cv" width="${S}" height="${S}"></canvas><div class="mu" style="text-align:center;margin:8px 0">Drag to move · pinch or slide to zoom</div><div class="row" style="align-items:center"><input type="range" id="c_z" min="1" max="4" step="0.01" value="1" style="padding:0"><button class="btn sec" id="c_r" style="flex:none;width:auto">⟳ Rotate</button></div><div class="row" style="margin-top:12px"><button class="btn sec" id="c_c">Cancel</button><button class="btn" id="c_ok">Use photo</button></div></div>`;
+  box.classList.remove("hide");const cv=$("c_cv");
+  const dims=()=>rot%2?[bmp.height,bmp.width]:[bmp.width,bmp.height];
+  const clamp=()=>{const [rw,rh]=dims(),sc=S/Math.min(rw,rh)*zoom,mx=Math.max(0,rw*sc/2-S/2),my=Math.max(0,rh*sc/2-S/2);ox=Math.max(-mx,Math.min(mx,ox));oy=Math.max(-my,Math.min(my,oy));return sc};
+  const draw=(c,g)=>{const x=c.getContext("2d"),sc=clamp();x.fillStyle="#fff";x.fillRect(0,0,S,S);x.save();x.translate(S/2+ox,S/2+oy);x.rotate(rot*Math.PI/2);x.scale(sc,sc);x.drawImage(bmp,-bmp.width/2,-bmp.height/2);x.restore();
+    if(g){x.strokeStyle="#ffffffb0";x.lineWidth=2;x.beginPath();for(const t of [S/3,2*S/3]){x.moveTo(t,0);x.lineTo(t,S);x.moveTo(0,t);x.lineTo(S,t)}x.stroke()}};
+  const done=v=>{box.classList.add("hide");box.innerHTML="";res(v)};
+  const pts=new Map();let d0=0,z0=1;
+  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size==2){const [a,b]=[...pts.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);z0=zoom}};
+  cv.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;const k=S/cv.getBoundingClientRect().width;
+    if(pts.size==1){ox+=(e.clientX-p[0])*k;oy+=(e.clientY-p[1])*k}
+    pts.set(e.pointerId,[e.clientX,e.clientY]);
+    if(pts.size==2){const [a,b]=[...pts.values()];zoom=Math.max(1,Math.min(4,z0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0));$("c_z").value=zoom}
+    draw(cv,true)};
+  cv.onpointerup=cv.onpointercancel=e=>pts.delete(e.pointerId);
+  cv.onwheel=e=>{e.preventDefault();zoom=Math.max(1,Math.min(4,zoom*(e.deltaY<0?1.08:.92)));$("c_z").value=zoom;draw(cv,true)};
+  $("c_z").oninput=e=>{zoom=+e.target.value;draw(cv,true)};
+  $("c_r").onclick=()=>{rot=(rot+1)%4;ox=oy=0;draw(cv,true)};
+  $("c_x").onclick=$("c_c").onclick=()=>done(null);
+  $("c_ok").onclick=()=>{const o=document.createElement("canvas");o.width=o.height=S;draw(o,false);let out="";
+    for(const [s,q] of [[640,.8],[520,.7],[400,.65],[320,.6]]){const t=document.createElement("canvas");t.width=t.height=s;t.getContext("2d").drawImage(o,0,0,s,s);out=t.toDataURL("image/jpeg",q);if(out.length<120000)break}
+    done(out)};
+  draw(cv,true);
+});}
+init();
+</script></body></html>
