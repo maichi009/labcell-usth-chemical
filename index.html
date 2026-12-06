@@ -65,7 +65,7 @@ select.usel{width:auto;padding:6px 8px;font-size:13px}
 .lt{width:100%;border-collapse:collapse;font-size:13.5px;min-width:1000px}.lt .lf th{padding:6px 8px;background:var(--card)}.lt .lf select,.lt .lf input{width:100%;min-width:96px;padding:6px 8px;font-size:12.5px;border-radius:9px}.lt th{text-align:left;padding:10px 12px;font-size:12px;color:var(--mu);background:var(--in);white-space:nowrap}.lt td{padding:10px 12px;border-top:1px solid var(--bd);vertical-align:top}.lt .n{color:var(--mu);width:40px}.lt .a{font-weight:800;white-space:nowrap}
 .av{width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-size:12px;font-weight:800;color:#fff;margin-right:6px;flex:none}
 .role{font-size:11px;font-weight:800;padding:1px 8px;border-radius:99px;margin-left:6px;background:var(--ac2);color:var(--c1)}
-#acct{z-index:35}
+#acct{z-index:35;align-items:center;padding:16px}#acct .sheet{border-radius:24px;max-width:440px}
 .top{display:flex;justify-content:space-between;gap:8px}
 .stp{display:flex;align-items:center;gap:4px}.stp button{width:32px;height:32px;border-radius:10px;border:1px solid var(--bd);background:var(--in);color:var(--tx);font-size:16px;cursor:pointer}.stp input{width:46px;text-align:center;padding:6px 2px}
 #xbar{position:sticky;bottom:10px;box-shadow:0 8px 30px #6f7cf044;margin-top:12px}
@@ -75,6 +75,7 @@ details summary{list-style:none;cursor:pointer}details summary::-webkit-details-
 .bar{height:6px;border-radius:9px;background:var(--erb);overflow:hidden;margin-top:6px}.bar i{display:block;height:100%;background:var(--ac)}
 #crop{z-index:30;align-items:center;padding:16px}#crop .sheet{border-radius:24px;max-width:420px;padding-bottom:16px}
 #c_cv{width:100%;aspect-ratio:1;border-radius:16px;background:var(--in);touch-action:none;display:block;cursor:grab}
+.pill-row{display:flex;gap:10px;margin-top:14px}.pill-btn{padding:10px 22px;border-radius:99px;font:inherit;font-weight:800;font-size:14px;cursor:pointer;border:1px solid var(--bd);background:var(--solid);color:var(--tx)}.pill-btn.pri{background:var(--ac);color:var(--acx);border-color:var(--ac)}
 </style></head><body>
 <div id="bar"><header><div class="brand">
 <svg width="34" height="34" viewBox="0 0 34 34" aria-hidden="true"><circle cx="13" cy="14" r="11" fill="#dfe3ff"/><circle cx="13" cy="14" r="4.5" fill="#6f7cf0"/><circle cx="24" cy="23" r="8" fill="#f1ddff"/><circle cx="24" cy="23" r="3" fill="#b273e0"/></svg>
@@ -200,6 +201,8 @@ function computeRole(){
     myName=found.displayName.trim();
   }else if(isAdmin&&(!myName||myName.includes("@"))){
     myName="Admin";
+  }else if(!myName){
+    myName=em.split("@")[0];
   }
   if(uid)names[uid]=myName;
   if(em)names[em]=myName;
@@ -221,7 +224,7 @@ function applyRole(){
   if(activeTab&&activeTab.classList.contains("hide"))q('nav [data-t="kho"]').click();
   $("hm").classList.toggle("hide",!isAdmin);
   if(!user){
-    $("me").innerHTML=`<span class="av" style="background:#7f84a6">V</span>View only<span class="role">Sign in</span>`;
+    $("me").innerHTML=`<span class="av" style="background:#7f84a6">V</span>View only<span class="role">Login</span>`;
   }else{
     $("me").innerHTML=`<span class="av" style="background:${esc(myColor)}">${esc((myName||"?").trim().charAt(0).toUpperCase())}</span>${esc(myName||"Member")}<span class="role">${esc(roleName())}</span>`;
   }
@@ -263,7 +266,7 @@ function init(){
     if(u){
       uid=u.uid;
       userEmail=u.email||"";
-      myName=(u.displayName||"").trim()||(isAdmin?"Admin":"Member");
+      myName=(u.displayName||"").trim()||userEmail.split("@")[0]||"Member";
       myColor=colorFromStr(userEmail||uid);
       try{await db.doc("users/"+uid).set({displayName:myName,updatedAt:Date.now()},{merge:true})}catch(e){}
     }else{
@@ -461,7 +464,7 @@ $("file3").onchange=async e=>{const f=e.target.files[0];e.target.value="";if(!f)
 $("adj").onclick=async()=>{if(!lastFile)return;const u=await cropImage(lastFile);if(u){newImg=u;imgAuto=false;showPhoto()}};
 
 $("save").onclick=async()=>{
-  if(!canWrite){$("sv").textContent="View-only mode: sign in with an authorized account to add stock.";return}
+  if(!canWrite){$("sv").textContent="View-only mode: login with a registered lab account to add stock.";return}
   const d={};F.forEach(k=>d[k]=$("f_"+k).value.trim());
   if(!d.name){$("sv").textContent="Product name is required.";return}
   const qty=parseInt($("f_qty").value)||0;if(qty<1){$("sv").textContent="Quantity must be at least 1.";return}
@@ -718,139 +721,57 @@ $("cart").onclick=async e=>{
 $("cart").oninput=e=>{const t=e.target;if(t.dataset.nt)notes[t.dataset.nt]=t.value;else if(t.dataset.cn){setSel(t.dataset.cn,t.value);}};
 $("cart").onchange=e=>{const t=e.target;if(t.dataset.au){const au=t.dataset.au,inp=t.parentElement.querySelector("input");uni[au]=t.value;setSel(au,inp?inp.value:0,true);refreshCtl(au);return renderCart(true)}if(t.dataset.cn){cartSet(t.dataset.cn,t.value);renderCart(true)}};
 
-// ---- Account, Google Sign-In & Admin-Assigned Member Names ----
+// ---- Lab Member Login (Email + Password) & Admin Member Management ----
+let secApp=null;
+async function createLabMemberAuth(email,password){
+  if(!secApp)secApp=firebase.initializeApp(firebaseConfig,"Secondary");
+  const secAuth=secApp.auth();
+  const cred=await secAuth.createUserWithEmailAndPassword(email,password);
+  const newUid=cred.user.uid;
+  await secAuth.signOut();
+  return newUid;
+}
+
 function renderAcct(){
+  if(!user){
+    $("acct").innerHTML=`<div class="sheet">
+      <div class="sh"><h2>Lab Member Login</h2><button class="x" id="ac_x">✕</button></div>
+      <div class="msg" style="margin:4px 0 12px">Sign in with your registered lab email and password to add, edit, or take out chemicals.</div>
+      <label>Email *</label>
+      <input id="lg_email" type="email" placeholder="name@usth.edu.vn" autocomplete="username">
+      <label>Password *</label>
+      <input id="lg_pass" type="password" placeholder="" autocomplete="current-password">
+      <div class="msg" id="ac_msg" style="color:var(--er)"></div>
+      <div class="pill-row">
+        <button class="pill-btn pri" id="btn_in">Login</button>
+        <button class="pill-btn" id="ac_cancel">Cancel</button>
+      </div>
+    </div>`;
+    $("acct").classList.remove("hide");
+    setTimeout(()=>{if($("lg_email"))$("lg_email").focus()},50);
+    return;
+  }
+
   const rn=roleName();
   const desc=isAdmin
-    ?"Admin: manage stock, categories/locations, import existing stock, and assign display names / edit permissions for lab members."
+    ?"Admin: manage stock, categories/locations, import existing stock, and create lab member accounts with display names."
     :canWrite
     ?"Member: add stock, take stock out, edit lots, and download reports under your assigned lab name."
-    :"View only: browse stock, stats, and history. Sign in with an approved lab account to make changes.";
+    :"View only: browse stock, stats, and history. Sign in with a registered lab account to make changes.";
 
   let memberBox="";
   if(isAdmin){
     memberBox=`<div class="sep"></div><b>Lab members &amp; display names</b>
-    <div class="mu" style="margin:4px 0 8px">Members listed here can edit stock, and their <b>Display name</b> is shown in stock &amp; logs instead of email.</div>
+    <div class="mu" style="margin:4px 0 8px">Create a login account (email + password) for a member and assign their <b>Display name</b> shown in stock &amp; logs.</div>
     ${allowedMembers.map((m,idx)=>`<div class="lot" style="cursor:default"><div class="grow" style="font-size:13px"><b>${esc(m.displayName||m.email)}</b><br><span class="mu">${esc(m.email)}</span></div><button class="btn sec sm" data-rm-mem="${idx}">Remove</button></div>`).join("")||'<div class="mu">No members added yet.</div>'}
-    <div class="row" style="margin-top:8px"><input id="mem_name" placeholder="Display name (e.g. Lan)"><input id="mem_email" placeholder="member@gmail.com"><button class="btn sm" id="mem_add" style="flex:none">Add</button></div>
+    <div class="row" style="margin-top:8px"><input id="mem_name" placeholder="Display name (e.g. Lan)"><input id="mem_email" type="email" placeholder="name@usth.edu.vn"></div>
+    <div class="row" style="margin-top:6px"><input id="mem_pass" type="password" placeholder="Password (min 6 chars)"><button class="btn sm" id="mem_add" style="flex:none">Add member</button></div>
     <div class="msg" id="mem_msg"></div>`;
   }
 
-  $("acct").innerHTML=`<div class="sheet" style="max-width:440px"><div class="sh"><h2>Account &amp; Access</h2><button class="x" id="ac_x">✕</button></div>
-  ${user
-    ?`<div style="display:flex;gap:12px;align-items:center;margin:8px 0 12px"><span class="av" style="width:48px;height:48px;font-size:22px;background:${esc(myColor)}">${esc((myName||"?").trim().charAt(0).toUpperCase())}</span><div><b style="font-size:16px">${esc(myName||"Member")}</b><div class="mu">Signed in</div></div></div>`
-    :`<div class="card" style="box-shadow:none;margin:8px 0 12px"><b>Currently viewing as guest (View only)</b><div class="mu" style="margin-top:4px">Sign in with your approved Google account to add, edit, or take out chemicals.</div></div>`}
-  <div class="card" style="box-shadow:none"><b>Role: ${esc(rn)}</b><div class="mu" style="margin-top:4px;font-size:13px">${esc(desc)}</div></div>
-  ${user
-    ?`<button class="btn sec" id="btn_out">Sign out</button>`
-    :`<button class="btn" id="btn_in">Sign in with Google</button>`}
-  <div class="msg" id="ac_msg"></div>
-  ${memberBox}</div>`;
-  $("acct").classList.remove("hide");
-}
-$("me").onclick=renderAcct;
-$("acct").onclick=async e=>{
-  const t=e.target;
-  if(t===$("acct")||t.id==="ac_x"){$("acct").classList.add("hide");return}
-  if(t.id==="btn_in"){
-    try{await auth.signInWithPopup(new firebase.auth.GoogleAuthProvider());renderAcct();}
-    catch(err){if($("ac_msg"))$("ac_msg").textContent="Sign-in failed: "+(err.message||err.code)}
-  }
-  if(t.id==="btn_out"){
-    await auth.signOut();renderAcct();
-  }
-  if(t.id==="mem_add"&&isAdmin){
-    const em=($("mem_email").value||"").trim().toLowerCase();
-    const dn=($("mem_name").value||"").trim()||em.split("@")[0];
-    if(!em||!em.includes("@")){$("mem_msg").textContent="Enter a valid email.";return}
-    const next=allowedMembers.filter(x=>(x.email||"").toLowerCase()!==em).concat([{email:em,displayName:dn}]);
-    try{await db.doc("meta/access").set({members:next},{merge:true});renderAcct();$("mem_msg").textContent="✓ Saved "+dn;}
-    catch(err){$("mem_msg").textContent="Failed: "+(err.message||err.code)}
-  }
-  const rm=t.closest("[data-rm-mem]");
-  if(rm&&isAdmin){
-    const idx=+rm.dataset.rmMem;
-    const next=allowedMembers.filter((_,i)=>i!==idx);
-    try{await db.doc("meta/access").set({members:next},{merge:true});renderAcct();}
-    catch(err){if($("mem_msg"))$("mem_msg").textContent="Failed: "+(err.message||err.code)}
-  }
-};
-
-// ---- Existing stock import (admin) ----
-$("im_form").innerHTML=fieldsHTML("g_");
-const addLegacy=async d=>{const r=await db.collection("items").add({...d,legacy:true,img:"",by:uid,byEmail:userEmail,at:Date.now()});await db.collection("logs").add({type:"init",item:r.id,name:d.name,lot:d.lot,qty:d.qty,note:"Existing stock",by:uid,byEmail:userEmail,at:Date.now()})};
-$("im_save").onclick=async()=>{
-  if(!isAdmin)return;
-  const d={};F.forEach(k=>d[k]=($("g_"+k).value||"").trim());
-  if(!d.name){$("im_msg").textContent="Product name is required.";return}
-  d.qty=parseInt($("g_qty").value)||0;if(d.qty<1){$("im_msg").textContent="Quantity must be at least 1.";return}
-  d.openRem=Math.max(0,parseFloat($("g_open").value)||0);d.price=$("g_price").value;
-  $("im_save").disabled=true;
-  try{await addLegacy(d);F.forEach(k=>$("g_"+k).value="");$("g_qty").value=1;$("g_open").value="";$("g_price").value="";$("im_msg").textContent="✓ Added as existing stock"}
-  catch(err){$("im_msg").textContent="Failed: "+(err.message||err.code)}
-  $("im_save").disabled=false;
-};
-const COLS=["Product name","Brand","Amount / size","Concentration / purity","LOT","REF / Cat. No.","Expiry","Storage","Category","Location","Quantity (units)","Opened vial left","Date received","Received by","Price","Notes"];
-const KEYMAP={productname:"name",name:"name",product:"name",brand:"brand",manufacturer:"brand",amountsize:"mass",amount:"mass",size:"mass",mass:"mass",concentrationpurity:"conc",concentration:"conc",purity:"conc",lot:"lot",lotno:"lot",batch:"lot",refcatno:"ref",ref:"ref",catno:"ref",catalog:"ref",expiry:"exp",expirydate:"exp",exp:"exp",storage:"sto",storagecondition:"sto",category:"cat",location:"loc",quantityunits:"qty",quantity:"qty",qty:"qty",openedvialleft:"openRem",openedvial:"openRem",datereceived:"recvDate",receiveddate:"recvDate",receivedby:"recvBy",price:"price",notes:"note",note:"note"};
-const cellStr=(v,isDate)=>{if(v==null)return"";if(isDate&&typeof v==="number"&&window.XLSX&&XLSX.SSF){const c=XLSX.SSF.parse_date_code(v);if(c)return c.y+"-"+String(c.m).padStart(2,"0")+"-"+String(c.d).padStart(2,"0")}
-  v=String(v).trim();if(isDate){const m=/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{4})$/.exec(v);if(m)return m[3]+"-"+m[2].padStart(2,"0")+"-"+m[1].padStart(2,"0")}return v};
-let impRows=[];
-$("im_tpl").onclick=async()=>{
-  if(!window.XLSX)return;
-  const ex={};COLS.forEach(c=>ex[c]="");
-  Object.assign(ex,{"Product name":"Lipopolysaccharides","Brand":"Servicebio","Amount / size":"10 mg","Concentration / purity":"≥500000 EU/mg","LOT":"2601L052","REF / Cat. No.":"GC205009-10mg","Expiry":"2030-01","Storage":"2-8°C","Category":"Reagent","Location":"Fridge 4°C","Quantity (units)":2,"Opened vial left":6});
-  const ws=XLSX.utils.json_to_sheet([ex],{header:COLS});ws["!cols"]=COLS.map(c=>({wch:Math.max(14,c.length+2)}));
-  const wb=XLSX.utils.book_new();XLSX.utils.book_append_sheet(wb,ws,"Existing stock");
-  XLSX.writeFile(wb,"existing-stock-template.xlsx");
-};
-$("im_pick").onclick=()=>$("im_file").click();
-$("im_file").onchange=async e=>{
-  if(!isAdmin)return;
-  const f=e.target.files[0];e.target.value="";if(!f)return;const pv=$("im_prev");pv.innerHTML='<div class="msg">Reading file…</div>';impRows=[];
-  try{if(!window.XLSX)throw new Error("Excel reader not loaded");
-    const wb=/\.csv$/i.test(f.name)?XLSX.read(await f.text(),{type:"string"}):XLSX.read(await f.arrayBuffer(),{type:"array"});
-    const raw=XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]],{defval:"",raw:true}),bad=[];
-    raw.forEach((row,i)=>{const d={};for(const [h,v] of Object.entries(row)){const k=KEYMAP[String(h).toLowerCase().replace(/[^a-z]/g,"")];if(k)d[k]=cellStr(v,k==="exp"||k==="recvDate")}
-      if(!Object.values(d).some(Boolean))return;
-      if(!d.name){bad.push("Row "+(i+2)+": missing product name, skipped");return}
-      const q=d.qty===""||d.qty==null?1:parseInt(d.qty);if(!(q>=1)){bad.push("Row "+(i+2)+" ("+d.name+"): quantity must be 1 or more, skipped");return}
-      impRows.push({name:d.name,brand:d.brand||"",mass:d.mass||"",conc:d.conc||"",lot:d.lot||"",ref:d.ref||"",exp:d.exp||"",sto:d.sto||"",note:d.note||"",cat:d.cat||"",loc:d.loc||"",recvDate:d.recvDate||"",recvBy:d.recvBy||"",qty:q,openRem:Math.max(0,parseFloat(d.openRem)||0),price:d.price||""})});
-    pv.innerHTML=`<div class="msg"><b>${impRows.length}</b> item${impRows.length===1?"":"s"} ready to import${bad.length?`, <b>${bad.length}</b> skipped`:""}.</div>
-    ${impRows.slice(0,8).map(x=>`<div class="top" style="padding:5px 2px;border-bottom:1px dashed var(--bd);font-size:13px"><div style="min-width:0"><b>${esc(x.name)}</b> <span class="mu">${esc(x.brand)} · LOT ${esc(x.lot||"—")}</span></div><b>${x.qty}</b></div>`).join("")}
-    ${impRows.length>8?`<div class="mu" style="margin-top:4px">…and ${impRows.length-8} more</div>`:""}
-    ${bad.slice(0,6).map(t=>`<div class="mu" style="color:var(--er)">${esc(t)}</div>`).join("")}
-    ${impRows.length?`<button class="btn" id="im_go" style="margin-top:12px">Import ${impRows.length} as existing stock</button>`:""}`;
-  }catch(err){pv.innerHTML=`<div class="msg" style="color:var(--er)">Couldn't read the file (${esc(err.message||"error")}). Use the template.</div>`}
-};
-$("im_prev").onclick=async e=>{if(!isAdmin||e.target.id!=="im_go")return;const b=e.target,rows=impRows.slice();b.disabled=true;let n=0;
-  try{for(const d of rows){await addLegacy(d);n++;b.textContent=`Importing ${n}/${rows.length}…`}impRows=[];$("im_prev").innerHTML=`<div class="msg" style="color:var(--ok)">✓ Imported ${n} item${n===1?"":"s"} as existing stock.</div>`}
-  catch(err){$("im_prev").innerHTML=`<div class="msg" style="color:var(--er)">Stopped after ${n} of ${rows.length}: ${esc(err.message||err.code||"error")}. Items already imported stay in stock.</div>`}};
-
-function cropImage(file){return new Promise(async res=>{
-  const bmp=await createImageBitmap(file),S=640;let rot=0,zoom=1,ox=0,oy=0;const box=$("crop");
-  box.innerHTML=`<div class="sheet"><div class="sh"><h2>Adjust photo</h2><button class="x" id="c_x">✕</button></div><canvas id="c_cv" width="${S}" height="${S}"></canvas><div class="mu" style="text-align:center;margin:8px 0">Drag to move · pinch or slide to zoom</div><div class="row" style="align-items:center"><input type="range" id="c_z" min="1" max="4" step="0.01" value="1" style="padding:0"><button class="btn sec" id="c_r" style="flex:none;width:auto">⟳ Rotate</button></div><div class="row" style="margin-top:12px"><button class="btn sec" id="c_c">Cancel</button><button class="btn" id="c_ok">Use photo</button></div></div>`;
-  box.classList.remove("hide");const cv=$("c_cv");
-  const dims=()=>rot%2?[bmp.height,bmp.width]:[bmp.width,bmp.height];
-  const clamp=()=>{const [rw,rh]=dims(),sc=S/Math.min(rw,rh)*zoom,mx=Math.max(0,rw*sc/2-S/2),my=Math.max(0,rh*sc/2-S/2);ox=Math.max(-mx,Math.min(mx,ox));oy=Math.max(-my,Math.min(my,oy));return sc};
-  const draw=(c,g)=>{const x=c.getContext("2d"),sc=clamp();x.fillStyle="#fff";x.fillRect(0,0,S,S);x.save();x.translate(S/2+ox,S/2+oy);x.rotate(rot*Math.PI/2);x.scale(sc,sc);x.drawImage(bmp,-bmp.width/2,-bmp.height/2);x.restore();
-    if(g){x.strokeStyle="#ffffffb0";x.lineWidth=2;x.beginPath();for(const t of [S/3,2*S/3]){x.moveTo(t,0);x.lineTo(t,S);x.moveTo(0,t);x.lineTo(S,t)}x.stroke()}};
-  const done=v=>{box.classList.add("hide");box.innerHTML="";res(v)};
-  const pts=new Map();let d0=0,z0=1;
-  cv.onpointerdown=e=>{cv.setPointerCapture(e.pointerId);pts.set(e.pointerId,[e.clientX,e.clientY]);if(pts.size==2){const [a,b]=[...pts.values()];d0=Math.hypot(a[0]-b[0],a[1]-b[1]);z0=zoom}};
-  cv.onpointermove=e=>{const p=pts.get(e.pointerId);if(!p)return;const k=S/cv.getBoundingClientRect().width;
-    if(pts.size==1){ox+=(e.clientX-p[0])*k;oy+=(e.clientY-p[1])*k}
-    pts.set(e.pointerId,[e.clientX,e.clientY]);
-    if(pts.size==2){const [a,b]=[...pts.values()];zoom=Math.max(1,Math.min(4,z0*Math.hypot(a[0]-b[0],a[1]-b[1])/d0));$("c_z").value=zoom}
-    draw(cv,true)};
-  cv.onpointerup=cv.onpointercancel=e=>pts.delete(e.pointerId);
-  cv.onwheel=e=>{e.preventDefault();zoom=Math.max(1,Math.min(4,zoom*(e.deltaY<0?1.08:.92)));$("c_z").value=zoom;draw(cv,true)};
-  $("c_z").oninput=e=>{zoom=+e.target.value;draw(cv,true)};
-  $("c_r").onclick=()=>{rot=(rot+1)%4;ox=oy=0;draw(cv,true)};
-  $("c_x").onclick=$("c_c").onclick=()=>done(null);
-  $("c_ok").onclick=()=>{const o=document.createElement("canvas");o.width=o.height=S;draw(o,false);let out="";
-    for(const [s,q] of [[640,.8],[520,.7],[400,.65],[320,.6]]){const t=document.createElement("canvas");t.width=t.height=s;t.getContext("2d").drawImage(o,0,0,s,s);out=t.toDataURL("image/jpeg",q);if(out.length<120000)break}
-    done(out)};
-  draw(cv,true);
-});}
-init();
-</script></body></html>
+  $("acct").innerHTML=`<div class="sheet">
+    <div class="sh"><h2>Lab Member Account</h2><button class="x" id="ac_x">✕</button></div>
+    <div style="display:flex;gap:12px;align-items:center;margin:8px 0 12px"><span class="av" style="width:48px;height:48px;font-size:22px;background:${esc(myColor)}">${esc((myName||"?").trim().charAt(0).toUpperCase())}</span><div><b style="font-size:16px">${esc(myName||"Member")}</b><div class="mu">${esc(userEmail)}</div></div></div>
+    <div class="card" style="box-shadow:none"><b>Role: ${esc(rn)}</b><div class="mu" style="margin-top:4px;font-size:13px">${esc(desc)}</div></div>
+    <button class="btn sec" id="btn_out">Sign out</button>
+    <div class="msg" id="ac_msg">
